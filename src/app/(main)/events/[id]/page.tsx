@@ -11,7 +11,8 @@ import { ScrapButton } from "@/components/ui/ScrapButton";
 import { EventTabs, StepArticles } from "@/features/event/EventClient";
 import { formatDate, monthLabel, sourceNumbers } from "@/lib/flow";
 import { getEventDetail, type EventDetail } from "@/services/repository";
-import { SECTION_TEXT, STEP_TEXT } from "@/types/domain";
+import { aiSummaryEnabled, getAiSummary } from "@/services/aiSummary";
+import { SECTION_TEXT, STEP_TEXT, type Claim } from "@/types/domain";
 
 export const metadata: Metadata = { title: "사건 상세" };
 
@@ -86,60 +87,16 @@ async function Content({ params, searchParams }: PageProps<"/events/[id]">) {
 function FlowPanel({ detail }: { detail: EventDetail }) {
   const { event, articles } = detail;
   const articleById = new Map(articles.map((a) => [a.article.id, a]));
-  const hasAi = event.claims.some((c) => c.aiSummary);
 
   return (
     <div className="flex flex-col gap-8 px-5 pt-5">
-      {/* 사건 요약: 핵심 변화 · 변화 배경 · 향후 전망, 문장마다 근거 번호 */}
-      {event.claims.length > 0 && (
-        <section className="rounded-lg bg-surface p-5 shadow-default" aria-labelledby="summary-title">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 id="summary-title" className="flex items-center gap-2 t-heading-section">
-              전체 흐름 요약 {hasAi && <AiBadge />}
-            </h2>
-            <a href="#sources" className="flex h-12 items-center t-label-md text-link">
-              근거 기사 {articles.length}건 <ChevronRight aria-hidden size={16} />
-            </a>
-          </div>
-          <dl className="flex flex-col gap-4">
-            {event.claims.map((c) => {
-              const nums = sourceNumbers(event, c.sourceArticleIds);
-              return (
-                <div key={c.section} className="flex gap-1">
-                  <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <dt className="flex items-center gap-2 t-label-md text-ink-2">
-                      {SECTION_TEXT[c.section]} <LabelTag label={c.label} />
-                    </dt>
-                    <dd className="t-body-md">
-                      {c.text}
-                      <SourceRefs numbers={nums} />
-                    </dd>
-                  </div>
-                  <ScrapButton
-                    content={{
-                      kind: "summary",
-                      key: `summary:${event.id}:${c.section}`,
-                      title: `${event.title} · ${SECTION_TEXT[c.section]}`,
-                      body: c.text,
-                      meta: `근거 기사 ${nums.length}건`,
-                      eventId: event.id,
-                      articleId: null,
-                      url: null,
-                      basisDate: event.basisDate,
-                      aiSummary: c.aiSummary,
-                      sources: nums,
-                    }}
-                  />
-                </div>
-              );
-            })}
-          </dl>
-          {hasAi && (
-            <p className="mt-4 t-caption text-ink-3">
-              AI(Gemini)가 근거 기사로 쓴 요약이에요. 문장 끝 번호로 근거 기사를 직접 확인해 주세요.
-            </p>
-          )}
-        </section>
+      {/* 사건 요약: Gemini 가 켜져 있으면 바로 만든 요약, 아니면(또는 실패하면) 저장된 요약 */}
+      {aiSummaryEnabled() ? (
+        <Suspense fallback={<SummaryPanel detail={detail} claims={event.claims} status="loading" />}>
+          <AiSummary detail={detail} />
+        </Suspense>
+      ) : (
+        <SummaryPanel detail={detail} claims={event.claims} status="stored" />
       )}
 
       {/* 사건 타임라인: 시작 → 선택한 사건 → 주요 변화 → 현재, 끝에 전망 한 줄 */}
@@ -231,6 +188,92 @@ function FlowPanel({ detail }: { detail: EventDetail }) {
         )}
       </section>
     </div>
+  );
+}
+
+async function AiSummary({ detail }: { detail: EventDetail }) {
+  const claims = await getAiSummary(detail);
+  return claims ? (
+    <SummaryPanel detail={detail} claims={claims} status="ai-draft" />
+  ) : (
+    <SummaryPanel detail={detail} claims={detail.event.claims} status="stored" />
+  );
+}
+
+/**
+ * 사건 요약 패널 (핵심 변화 · 변화 배경 · 향후 전망, 문장마다 근거 번호).
+ * status: ai-draft = 방금 Gemini 가 만든 초안(검토 전), stored = 저장된 요약, loading = 초안을 만드는 중
+ */
+function SummaryPanel({
+  detail,
+  claims,
+  status,
+}: {
+  detail: EventDetail;
+  claims: Claim[];
+  status: "ai-draft" | "stored" | "loading";
+}) {
+  const { event, articles } = detail;
+  if (claims.length === 0) return null;
+  const hasAi = status === "ai-draft" || claims.some((c) => c.aiSummary);
+  return (
+    <section className="rounded-lg bg-surface p-5 shadow-default" aria-labelledby="summary-title" aria-busy={status === "loading"}>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 id="summary-title" className="flex flex-wrap items-center gap-2 t-heading-section">
+          전체 흐름 요약 {hasAi && <AiBadge />}
+          {status === "ai-draft" && (
+            <span className="inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-sm bg-neutral-200 px-1.5 t-label-sm text-ink-2">
+              검토 전
+            </span>
+          )}
+        </h2>
+        <a href="#sources" className="flex h-12 shrink-0 items-center t-label-md text-link">
+          근거 기사 {articles.length}건 <ChevronRight aria-hidden size={16} />
+        </a>
+      </div>
+      <dl className="flex flex-col gap-4">
+        {claims.map((c) => {
+          const nums = sourceNumbers(event, c.sourceArticleIds);
+          return (
+            <div key={c.section} className="flex gap-1">
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <dt className="flex items-center gap-2 t-label-md text-ink-2">
+                  {SECTION_TEXT[c.section]} <LabelTag label={c.label} />
+                </dt>
+                <dd className="t-body-md">
+                  {c.text}
+                  <SourceRefs numbers={nums} />
+                </dd>
+              </div>
+              <ScrapButton
+                content={{
+                  kind: "summary",
+                  key: `summary:${event.id}:${c.section}`,
+                  title: `${event.title} · ${SECTION_TEXT[c.section]}`,
+                  body: c.text,
+                  meta: `근거 기사 ${nums.length}건${status === "ai-draft" ? " · AI 초안(검토 전)" : ""}`,
+                  eventId: event.id,
+                  articleId: null,
+                  url: null,
+                  basisDate: event.basisDate,
+                  aiSummary: c.aiSummary,
+                  sources: nums,
+                }}
+              />
+            </div>
+          );
+        })}
+      </dl>
+      <p className="mt-4 t-caption text-ink-3" role={status === "loading" ? "status" : undefined}>
+        {status === "loading"
+          ? "AI(Gemini)가 근거 기사로 최신 요약을 만들고 있어요. 그동안 저장된 요약을 보여드려요."
+          : status === "ai-draft"
+            ? "AI(Gemini)가 근거 기사로 방금 만든 초안이에요. 팀 검토 전이라 틀릴 수 있으니 문장 끝 번호로 근거 기사를 확인해 주세요."
+            : hasAi
+              ? "AI(Gemini)가 근거 기사로 쓴 요약이에요. 문장 끝 번호로 근거 기사를 직접 확인해 주세요."
+              : "문장 끝 번호로 근거 기사를 확인할 수 있어요."}
+      </p>
+    </section>
   );
 }
 
