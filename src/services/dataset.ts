@@ -1,0 +1,184 @@
+import "server-only";
+import { cacheLife } from "next/cache";
+import { createClient } from "@supabase/supabase-js";
+import * as mock from "@/data/mock";
+import type {
+  Article,
+  Claim,
+  ClaimLabel,
+  DatePrecision,
+  EventStatus,
+  Highlight,
+  Industry,
+  IssueEvent,
+  RelatedGroup,
+  TimelineStep,
+} from "@/types/domain";
+
+/** 앱이 쓰는 데이터 전체. 사건·기사 수가 작아 한 번에 읽고 메모리에서 계산한다. */
+export interface Dataset {
+  source: "supabase" | "mock";
+  industries: Industry[];
+  articles: Article[];
+  events: IssueEvent[];
+  highlights: Record<string, Highlight[]>;
+  recentNewsIds: Record<string, string[]>;
+}
+
+/**
+ * Supabase 접속 정보. 서버에서만 읽는다(NEXT_PUBLIC 아님).
+ * 값이 없으면 목업 데이터를 쓴다.
+ */
+function supabaseConfig(): { url: string; key: string } | null {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY;
+  return url && key ? { url, key } : null;
+}
+
+export async function getDataset(): Promise<Dataset> {
+  return loadDataset(supabaseConfig() ? "supabase" : "mock");
+}
+
+async function loadDataset(source: Dataset["source"]): Promise<Dataset> {
+  "use cache";
+  cacheLife("minutes");
+  if (source === "mock") return mockDataset();
+  try {
+    return await supabaseDataset();
+  } catch (error) {
+    // 키는 로그에 남기지 않는다. 테이블·네트워크 오류만 알린다.
+    console.error("[dataset] Supabase 읽기 실패, 목업 데이터로 대신합니다:", (error as Error).message);
+    return mockDataset();
+  }
+}
+
+function mockDataset(): Dataset {
+  return {
+    source: "mock",
+    industries: mock.industries,
+    articles: mock.articles,
+    events: mock.events,
+    highlights: { semiconductor: mock.highlights },
+    recentNewsIds: mock.recentNewsIds,
+  };
+}
+
+// ───────────────────────── Supabase ─────────────────────────
+
+type Row = Record<string, unknown>;
+
+const PAGE = 1000;
+
+async function supabaseDataset(): Promise<Dataset> {
+  const cfg = supabaseConfig()!;
+  const db = createClient(cfg.url, cfg.key, { auth: { persistSession: false } });
+
+  /** PostgREST 기본 한도(1000행)를 넘는 테이블도 끝까지 읽는다 */
+  async function all(table: string, order: string): Promise<Row[]> {
+    const rows: Row[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await db.from(table).select("*").order(order).range(from, from + PAGE - 1);
+      if (error) throw new Error(`${table}: ${error.message}`);
+      rows.push(...(data as Row[]));
+      if (!data || data.length < PAGE) return rows;
+    }
+  }
+
+  const [industries, articles, events, links, claims, steps, groups, highlights, recent] = await Promise.all([
+    all("industries", "sort"),
+    all("articles", "id"),
+    all("events", "id"),
+    all("event_articles", "position"),
+    all("claims", "position"),
+    all("timeline_steps", "position"),
+    all("related_groups", "position"),
+    all("highlights", "position"),
+    all("recent_news", "position"),
+  ]);
+
+  const s = (v: unknown) => (v == null ? null : String(v));
+  const byEvent = (rows: Row[], id: unknown) => rows.filter((r) => r.event_id === id);
+
+  return {
+    source: "supabase",
+    industries: industries.map((r) => ({ id: String(r.id), name: String(r.name), hasFlow: Boolean(r.has_flow) })),
+    articles: articles.map(
+      (r): Article => ({
+        id: String(r.id),
+        industryId: String(r.industry_id),
+        title: String(r.title),
+        publisher: String(r.publisher),
+        publishedAt: String(r.published_at),
+        url: s(r.url),
+        label: (s(r.label) as ClaimLabel | null) ?? null,
+        fact: s(r.fact),
+        context: s(r.context),
+        impact: s(r.impact),
+        aiSummary: Boolean(r.ai_summary),
+      }),
+    ),
+    events: events.map(
+      (r): IssueEvent => ({
+        id: String(r.id),
+        industryId: String(r.industry_id),
+        title: String(r.title),
+        description: String(r.description ?? ""),
+        occurredAt: String(r.occurred_at),
+        datePrecision: String(r.date_precision) as DatePrecision,
+        reportedAt: String(r.reported_at),
+        displayOrder: Number(r.display_order),
+        basisDate: String(r.basis_date),
+        status: String(r.status) as EventStatus,
+        correctionNote: s(r.correction_note),
+        outlook: String(r.outlook ?? ""),
+        monthSummary: s(r.month_summary),
+        monthStatus: s(r.month_status),
+        articles: byEvent(links, r.id).map((l) => ({
+          articleId: String(l.article_id),
+          isDirect: Boolean(l.is_direct),
+          relevanceNote: s(l.relevance_note),
+        })),
+        claims: byEvent(claims, r.id).map(
+          (c): Claim => ({
+            section: String(c.section) as Claim["section"],
+            text: String(c.text),
+            label: String(c.label) as ClaimLabel,
+            sourceArticleIds: (c.source_article_ids as string[]) ?? [],
+            aiSummary: Boolean(c.ai_summary),
+          }),
+        ),
+        timeline: byEvent(steps, r.id).map(
+          (t): TimelineStep => ({
+            kind: String(t.kind) as TimelineStep["kind"],
+            period: String(t.period),
+            text: String(t.text),
+            articleIds: (t.article_ids as string[]) ?? [],
+          }),
+        ),
+        relatedGroups: byEvent(groups, r.id).map(
+          (g): RelatedGroup => ({
+            title: String(g.title),
+            description: String(g.description ?? ""),
+            articleIds: (g.article_ids as string[]) ?? [],
+          }),
+        ),
+      }),
+    ),
+    highlights: highlights.reduce<Record<string, Highlight[]>>((acc, h) => {
+      const key = String(h.industry_id);
+      (acc[key] ??= []).push({
+        eventId: String(h.event_id),
+        date: String(h.date_label),
+        title: String(h.title),
+        summary: String(h.summary),
+        aiSummary: Boolean(h.ai_summary),
+        groupId: s(h.group_id),
+      });
+      return acc;
+    }, {}),
+    recentNewsIds: recent.reduce<Record<string, string[]>>((acc, r) => {
+      (acc[String(r.industry_id)] ??= []).push(String(r.article_id));
+      return acc;
+    }, {}),
+  };
+}

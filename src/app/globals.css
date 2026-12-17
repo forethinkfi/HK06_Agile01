@@ -1,26 +1,177 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ── 글꼴: 제목 Gmarket Sans, 본문 Pretendard (디자인 시스템 v1.1 1-2) ── */
+@font-face {
+  font-family: "Gmarket Sans";
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff") format("woff");
+}
+@font-face {
+  font-family: "Gmarket Sans";
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff") format("woff");
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/*
+ * 디자인 시스템 v1.1 토큰. 화면 코드는 숫자 대신 이 토큰(Tailwind 클래스)을 쓴다.
+ * 다크 모드는 디자인 시스템에 없으므로 만들지 않는다.
+ */
+@theme {
+  /* Semantic — Background */
+  --color-paper: #f5f5f3; /* background/default */
+  --color-surface: #ffffff; /* background/surface */
+  --color-inverse: #292d32; /* background/inverse */
+
+  /* Semantic — Text */
+  --color-ink: #292d32; /* text/primary */
+  --color-ink-2: #656a70; /* text/secondary */
+  --color-ink-3: #73777d; /* text/tertiary */
+
+  /* Semantic — Action */
+  --color-action: #292d32; /* action/default, action/selected */
+  --color-action-pressed: #45494e; /* action/pressed */
+  --color-action-disabled: #dddedc; /* action/disabled */
+  --color-link: #3155d9; /* action/link */
+  --color-link-soft: #e9eeff; /* cobalt/100 */
+
+  /* Semantic — Highlight */
+  --color-highlight: #ffd84d;
+  --color-highlight-soft: #fff3c4;
+
+  /* Neutral */
+  --color-neutral-200: #eaeae8;
+  --color-neutral-300: #dddedc;
+  --color-neutral-400: #b5b7ba;
+  --color-line: #cccccc; /* Border: 검색창·설정 행만 */
+
+  /* Radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Shadow */
+  --shadow-default: 0px 2px 8px 0px rgba(49, 85, 217, 0.05);
+
+  /* Font */
+  --font-heading: "Gmarket Sans", "Pretendard Variable", Pretendard, system-ui, sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo",
+    "Malgun Gothic", sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Typography Scale (v1.1 1-2). 크기·굵기·행간·자간을 그대로 옮긴다. */
+@utility t-display-sm {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 34px;
+  letter-spacing: -0.02em;
+}
+@utility t-heading-md {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+}
+@utility t-heading-sm {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+}
+@utility t-heading-xs {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+}
+@utility t-heading-section {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 26px;
+  letter-spacing: -0.01em;
+}
+@utility t-body-lg {
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 28px;
+}
+@utility t-body-md {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 26px;
+}
+@utility t-body-sm {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+}
+@utility t-caption {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 22px;
+}
+@utility t-label-lg {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 26px;
+}
+@utility t-label-md {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+}
+@utility t-label-sm {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+@utility t-meta {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+@utility t-timeline-date {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+html {
+  background: var(--color-neutral-200);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-neutral-200);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  /* 한국어는 단어(어절) 단위로 줄을 바꾼다. 긴 영문·URL 은 넘치지 않게 끊는다 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* 키보드 포커스 표시 (접근성) */
+:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 2px;
+}
+
+/* 시각 크기는 디자인 시스템 값(44·46·32px)을 지키고, 누를 수 있는 영역만 최소 48×48px 로 넓힌다 */
+@utility touch-48 {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 48px);
+    height: max(100%, 48px);
+    transform: translate(-50%, -50%);
+  }
 }

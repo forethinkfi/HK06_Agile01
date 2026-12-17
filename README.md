@@ -15,6 +15,25 @@ npm run dev        # http://localhost:3000
 | `npm run dev` | 개발 서버 |
 | `npm run build` | 프로덕션 빌드 |
 | `npm run lint` | ESLint |
+| `npm test` | 단위 테스트 (흐름 묶기·검색·근거 번호) |
+| `npm run seed` | 목업 데이터를 Supabase 에 넣기 (서비스 키 필요) |
+
+## TRANDIG MVP
+
+계획은 [`docs/04-architecture/mvp-implementation-plan.md`](docs/04-architecture/mvp-implementation-plan.md) 를 따릅니다.
+
+- **키 없이 실행됩니다.** `.env.local` 이 비어 있으면 `src/data/mock` 의 Figma 데이터(반도체 사건 6개, 기사 32건)로 모든 화면이 동작합니다.
+- **Supabase 연결:** Supabase SQL Editor 에서 `supabase/schema.sql` 을 실행 → `.env.local` 에 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` 입력 → `npm run seed`.
+- **키는 모두 서버 전용입니다.** 어떤 키에도 `NEXT_PUBLIC_` 을 붙이지 않습니다. 화면은 서버에서 데이터를 읽고, 브라우저에는 키가 내려가지 않습니다.
+- **로그인은 목업입니다.** 관심 산업·알림 설정·보관함은 이 기기(localStorage)에 저장하고, 둘러보기 설정은 탭을 닫으면 사라집니다(sessionStorage).
+
+| 화면 | 경로 |
+| --- | --- |
+| 로그인 · 관심 설정 | `/login`, `/onboarding` |
+| 홈 (산업 흐름 / 전체 산업) | `/` |
+| 월별 주요 사건 | `/timeline?industry=semiconductor&from=2026-01&to=2026-04` |
+| 사건 상세 · 관련 뉴스 흐름 | `/events/[id]`, `/events/[id]/related` |
+| 기사 상세 · 검색 · 보관함 | `/articles/[id]`, `/search?q=`, `/library` |
 
 ## 폴더 구조
 
