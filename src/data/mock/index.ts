@@ -299,11 +299,11 @@ export const events: IssueEvent[] = [
     occurredAt: "2026-01-15", datePrecision: "day", reportedAt: "2026-01-14", basisDate: BASIS_DATE,
     articles: [link("a1"), link("a2"), link("a3", true), link("a4"), link("a5", true), link("a6"), link("a7")],
     claims: [
-      { section: "change", label: "fact", aiSummary: ai, sourceArticleIds: ["a3", "a4"],
+      { section: "change", label: "fact", aiSummary: ai, reviewed: true, sourceArticleIds: ["a3", "a4"],
         text: "2026년 1월 15일부터 미국이 엔비디아 H200 같은 첨단 AI 칩에 25% 관세를 매겼어요." },
-      { section: "background", label: "analysis", aiSummary: ai, sourceArticleIds: ["a1", "a5"],
+      { section: "background", label: "analysis", aiSummary: ai, reviewed: true, sourceArticleIds: ["a1", "a5"],
         text: "2025년 4월 시작한 232조 조사에서 반도체 수입이 안보를 해칠 수 있다고 봤고, 중국으로의 재수출을 막으려는 목적이에요." },
-      { section: "outlook", label: "forecast", aiSummary: ai, sourceArticleIds: ["a6", "a7"],
+      { section: "outlook", label: "forecast", aiSummary: ai, reviewed: true, sourceArticleIds: ["a6", "a7"],
         text: "미국 데이터센터용 HBM은 예외라 직접 영향은 작지만, 반도체 전반을 겨냥한 2단계 관세 범위는 아직 정해지지 않았어요." },
     ],
     timeline: [
@@ -328,11 +328,11 @@ export const events: IssueEvent[] = [
     occurredAt: "2026-02-12", datePrecision: "day", reportedAt: "2026-02-12", basisDate: BASIS_DATE,
     articles: [link("b1"), link("b2"), link("b3"), link("b4", true), link("b5", true), link("b6"), link("b7"), link("b8"), link("b9")],
     claims: [
-      { section: "change", label: "fact", aiSummary: ai, sourceArticleIds: ["b4", "b5"],
+      { section: "change", label: "fact", aiSummary: ai, reviewed: true, sourceArticleIds: ["b4", "b5"],
         text: "삼성전자가 2026년 2월 12일 세계 처음으로 HBM4를 엔비디아에 양산 출하했어요. HBM3E보다 22% 빨라요." },
-      { section: "background", label: "fact", aiSummary: ai, sourceArticleIds: ["b1", "b2"],
+      { section: "background", label: "fact", aiSummary: ai, reviewed: true, sourceArticleIds: ["b1", "b2"],
         text: "2025년 2분기 HBM 점유율은 SK하이닉스 62%, 삼성 17%였고, 삼성은 HBM3E 12단 검증을 넘으며 추격해 왔어요." },
-      { section: "outlook", label: "forecast", aiSummary: ai, sourceArticleIds: ["b7", "b9"],
+      { section: "outlook", label: "forecast", aiSummary: ai, reviewed: true, sourceArticleIds: ["b7", "b9"],
         text: "다음 승부는 HBM4E예요. SK하이닉스는 2027년, 삼성은 2027년 상반기 양산을 목표로 해요." },
     ],
     timeline: [
@@ -357,11 +357,11 @@ export const events: IssueEvent[] = [
     occurredAt: "2026-03-01", datePrecision: "month", reportedAt: "2026-03-02", basisDate: BASIS_DATE,
     articles: [link("c1"), link("c2"), link("c3"), link("c4"), link("c5", true), link("c6", true), link("c7"), link("c8")],
     claims: [
-      { section: "change", label: "fact", aiSummary: ai, sourceArticleIds: ["c4", "c5"],
+      { section: "change", label: "fact", aiSummary: ai, reviewed: true, sourceArticleIds: ["c4", "c5"],
         text: "1분기 PC용 DDR4 값이 130% 넘게 오르는 등 메모리 값 급등이 스마트폰·PC 가격까지 번졌어요." },
-      { section: "background", label: "analysis", aiSummary: ai, sourceArticleIds: ["c2", "c3"],
+      { section: "background", label: "analysis", aiSummary: ai, reviewed: true, sourceArticleIds: ["c2", "c3"],
         text: "메모리 업체들이 AI 서버용 HBM에 생산을 집중하면서 범용 D램 공급이 줄었어요." },
-      { section: "outlook", label: "forecast", aiSummary: ai, sourceArticleIds: ["c6", "c8"],
+      { section: "outlook", label: "forecast", aiSummary: ai, reviewed: true, sourceArticleIds: ["c6", "c8"],
         text: "3월 현물가는 5% 내렸지만, 2분기 계약가는 약 45% 더 오를 전망이에요." },
     ],
     timeline: [
@@ -386,11 +386,11 @@ export const events: IssueEvent[] = [
     occurredAt: "2026-04-01", datePrecision: "day", reportedAt: "2026-04-01", basisDate: BASIS_DATE,
     articles: [link("c4"), link("c5"), link("c7", true), link("c8"), link("c9"), link("c10")],
     claims: [
-      { section: "change", label: "fact", aiSummary: ai, sourceArticleIds: ["c7"],
+      { section: "change", label: "fact", aiSummary: ai, reviewed: true, sourceArticleIds: ["c7"],
         text: "3월 PC용 D램 고정거래가가 13달러로 전월과 같아, 11개월 이어진 상승세가 처음 멈췄어요." },
-      { section: "background", label: "analysis", aiSummary: ai, sourceArticleIds: ["c4", "c7"],
+      { section: "background", label: "analysis", aiSummary: ai, reviewed: true, sourceArticleIds: ["c4", "c7"],
         text: "1년 새 몇 배로 뛴 가격에 기기 업체들이 구매를 미루기 시작했어요." },
-      { section: "outlook", label: "forecast", aiSummary: ai, sourceArticleIds: ["c8", "c9"],
+      { section: "outlook", label: "forecast", aiSummary: ai, reviewed: true, sourceArticleIds: ["c8", "c9"],
         text: "곧 2분기 계약가가 약 45% 오른다는 전망이 나왔고, 3분기 서버 D램도 13~18% 오를 전망이에요." },
     ],
     timeline: [
@@ -415,11 +415,11 @@ export const events: IssueEvent[] = [
     occurredAt: "2026-07-30", datePrecision: "day", reportedAt: "2026-07-30", basisDate: BASIS_DATE,
     articles: [link("b4"), link("b8"), link("b10", true), link("b7"), link("b9")],
     claims: [
-      { section: "change", label: "fact", aiSummary: ai, sourceArticleIds: ["b10"],
+      { section: "change", label: "fact", aiSummary: ai, reviewed: true, sourceArticleIds: ["b10"],
         text: "7월 SK하이닉스도 HBM4 양산 공급을 시작해, 삼성·SK하이닉스·마이크론 3사가 모두 HBM4를 공급하게 됐어요." },
-      { section: "background", label: "fact", aiSummary: ai, sourceArticleIds: ["b4", "b8"],
+      { section: "background", label: "fact", aiSummary: ai, reviewed: true, sourceArticleIds: ["b4", "b8"],
         text: "삼성이 2월 처음 출하했고, 1분기 HBM 점유율은 SK하이닉스 58%, 삼성·마이크론 각 21%였어요." },
-      { section: "outlook", label: "forecast", aiSummary: ai, sourceArticleIds: ["b7", "b9"],
+      { section: "outlook", label: "forecast", aiSummary: ai, reviewed: true, sourceArticleIds: ["b7", "b9"],
         text: "다음 승부는 HBM4E예요. SK하이닉스는 2027년, 삼성은 2027년 상반기 양산을 목표로 해요." },
     ],
     timeline: [
@@ -444,11 +444,11 @@ export const events: IssueEvent[] = [
     occurredAt: "2026-11-19", datePrecision: "day", reportedAt: "2026-11-19", basisDate: BASIS_DATE,
     articles: [link("d1"), link("d2", true), link("d3", true), link("d4"), link("d5")],
     claims: [
-      { section: "change", label: "fact", aiSummary: ai, sourceArticleIds: ["d2", "d3"],
+      { section: "change", label: "fact", aiSummary: ai, reviewed: true, sourceArticleIds: ["d2", "d3"],
         text: "11월 19일부터 삼성·TSMC가 중국 고객사에 16나노 미만 첨단 칩 출하를 멈췄어요." },
-      { section: "background", label: "fact", aiSummary: ai, sourceArticleIds: ["d1", "d4"],
+      { section: "background", label: "fact", aiSummary: ai, reviewed: true, sourceArticleIds: ["d1", "d4"],
         text: "미국은 2025년 중국 공장의 VEU 지위를 철회한 데 이어, AI가 아닌 칩의 면제까지 없애며 통제를 넓혔어요." },
-      { section: "outlook", label: "forecast", aiSummary: ai, sourceArticleIds: ["d5"],
+      { section: "outlook", label: "forecast", aiSummary: ai, reviewed: true, sourceArticleIds: ["d5"],
         text: "중국 설계사의 주문이 SMIC·화홍 같은 중국 파운드리로 옮겨갈 전망이에요." },
     ],
     timeline: [

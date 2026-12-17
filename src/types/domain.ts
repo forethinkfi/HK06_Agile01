@@ -34,6 +34,7 @@ export interface Article {
   publisher: string;
   /** YYYY-MM-DD */
   publishedAt: string;
+  dateFromArticleKey?: boolean;
   /** 원문 주소. 기사 데이터와 매핑하지 못하면 null ("원문 링크 준비 중") */
   url: string | null;
   /** 사실·분석·전망 라벨. 분류 전이면 null */
@@ -61,6 +62,8 @@ export interface Claim {
   /** 근거 기사 id. 화면에는 사건 기사 목록에서의 번호로 보여준다 */
   sourceArticleIds: string[];
   aiSummary: boolean;
+  /** 팀이 확인했는지. AI 가 썼고 확인 전이면 화면에 '검토 전' */
+  reviewed?: boolean;
 }
 
 export type TimelineStepKind = "start" | "selected" | "change" | "now";

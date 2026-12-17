@@ -19,7 +19,14 @@ const SECTIONS: ClaimSection[] = ["change", "background", "outlook"];
 const LABELS: ClaimLabel[] = ["fact", "analysis", "forecast"];
 export const MAX_SENTENCE = 160;
 
-export function buildSummaryPrompt(eventTitle: string, articles: SummaryArticle[]): string {
+/** RAG 로 찾은 본문 문단 (근거 기사 번호가 있으면 그 번호로 인용할 수 있다) */
+export interface PromptExcerpt {
+  number: number | null;
+  title: string;
+  text: string;
+}
+
+export function buildSummaryPrompt(eventTitle: string, articles: SummaryArticle[], excerpts: PromptExcerpt[] = []): string {
   const list = articles
     .map((a) =>
       [
@@ -32,15 +39,20 @@ export function buildSummaryPrompt(eventTitle: string, articles: SummaryArticle[
         .join("\n"),
     )
     .join("\n\n");
+  const extra = excerpts.length
+    ? `\n\n참고 본문 발췌 (sources 에는 대괄호 안 근거 기사 번호만 쓸 수 있다. [참고] 문단은 배경 이해에만 쓴다):\n${excerpts
+        .map((e) => `- ${e.number ? `[${e.number}]` : "[참고]"} ${e.title}: ${e.text}`)
+        .join("\n")}`
+    : "";
   return `너는 산업 뉴스 편집자다. 아래 사건과 근거 기사만 보고 사건 요약을 쓴다.
 
 사건: ${eventTitle}
 
 근거 기사:
-${list}
+${list}${extra}
 
 규칙:
-- 근거 기사에 적힌 내용만 쓴다. 기사에 없는 숫자·사실·추측을 만들지 않는다.
+- 근거 기사와 참고 본문 발췌에 적힌 내용만 쓴다. 기사에 없는 숫자·사실·추측을 만들지 않는다.
 - 세 구분을 하나씩 쓴다: change(핵심 변화), background(변화 배경), outlook(향후 전망).
 - 각 문장은 한국어 해요체 한두 문장, ${MAX_SENTENCE}자 이내.
 - background 는 기사가 밝힌 이유만 전한다. 다른 사건이 원인이라고 단정하지 않는다.

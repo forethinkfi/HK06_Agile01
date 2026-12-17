@@ -9,7 +9,7 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { AiBadge, LabelTag, Notice, SectionTitle, SourceRefs } from "@/components/ui";
 import { ScrapButton } from "@/components/ui/ScrapButton";
 import { EventTabs, StepArticles } from "@/features/event/EventClient";
-import { formatDate, monthLabel, sourceNumbers } from "@/lib/flow";
+import { formatDate, monthLabel, sourceNumbers, yearMonthLabel } from "@/lib/flow";
 import { getEventDetail, type EventDetail } from "@/services/repository";
 import { aiSummaryEnabled, getAiSummary } from "@/services/aiSummary";
 import { SECTION_TEXT, STEP_TEXT, type Claim } from "@/types/domain";
@@ -42,7 +42,7 @@ async function Content({ params, searchParams }: PageProps<"/events/[id]">) {
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <p className="t-meta text-ink-3">{basis}</p>
             <p className="t-label-md text-ink-2">
-              2026년 {monthText} · {industryName}
+              {yearMonthLabel(month)} · {industryName}
               {event.datePrecision === "unknown" && ` · 발생일 미확인 · 보도일 ${formatDate(event.reportedAt)}`}
             </p>
             <h1 className="t-heading-sm">{event.title}</h1>
@@ -53,7 +53,7 @@ async function Content({ params, searchParams }: PageProps<"/events/[id]">) {
               key: `event:${event.id}`,
               title: event.title,
               body: event.description,
-              meta: `2026년 ${monthText} · ${industryName}`,
+              meta: `${yearMonthLabel(month)} · ${industryName}`,
               eventId: event.id,
               articleId: null,
               url: null,
@@ -91,7 +91,8 @@ function FlowPanel({ detail }: { detail: EventDetail }) {
   return (
     <div className="flex flex-col gap-8 px-5 pt-5">
       {/* 사건 요약: Gemini 가 켜져 있으면 바로 만든 요약, 아니면(또는 실패하면) 저장된 요약 */}
-      {aiSummaryEnabled() ? (
+      {/* 미리 만들어 저장한 요약이 있으면 바로 보여준다. 없을 때만 화면에서 Gemini 로 만든다(예비) */}
+      {event.claims.length === 0 && aiSummaryEnabled() ? (
         <Suspense fallback={<SummaryPanel detail={detail} claims={event.claims} status="loading" />}>
           <AiSummary detail={detail} />
         </Suspense>
@@ -214,14 +215,33 @@ function SummaryPanel({
   status: "ai-draft" | "stored" | "loading";
 }) {
   const { event, articles } = detail;
-  if (claims.length === 0) return null;
+  if (claims.length === 0) {
+    // 저장된 요약이 없는 사건: 만드는 중이면 안내, 못 만들었으면 근거 기사로 안내
+    return (
+      <section className="rounded-lg bg-surface p-5 shadow-default" aria-labelledby="summary-title" aria-busy={status === "loading"}>
+        <h2 id="summary-title" className="mb-2 flex items-center gap-2 t-heading-section">
+          전체 흐름 요약 {status !== "stored" && <AiBadge />}
+        </h2>
+        <p className="t-body-sm text-ink-2" role="status">
+          {status === "loading"
+            ? "AI(Gemini)가 근거 기사로 요약을 만들고 있어요. 잠시만 기다려 주세요."
+            : "요약을 아직 준비하지 못했어요. 아래 근거 기사에서 내용을 확인해 주세요."}
+        </p>
+        <a href="#sources" className="mt-1 flex h-12 items-center t-label-md text-link">
+          근거 기사 {articles.length}건 <ChevronRight aria-hidden size={16} />
+        </a>
+      </section>
+    );
+  }
   const hasAi = status === "ai-draft" || claims.some((c) => c.aiSummary);
+  // AI 가 썼고 팀이 아직 확인하지 않은 문장이 있으면 '검토 전'
+  const unreviewed = status === "ai-draft" || claims.some((c) => c.aiSummary && !c.reviewed);
   return (
     <section className="rounded-lg bg-surface p-5 shadow-default" aria-labelledby="summary-title" aria-busy={status === "loading"}>
       <div className="mb-4 flex items-center justify-between gap-2">
         <h2 id="summary-title" className="flex flex-wrap items-center gap-2 t-heading-section">
           전체 흐름 요약 {hasAi && <AiBadge />}
-          {status === "ai-draft" && (
+          {unreviewed && (
             <span className="inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-sm bg-neutral-200 px-1.5 t-label-sm text-ink-2">
               검토 전
             </span>
@@ -251,7 +271,7 @@ function SummaryPanel({
                   key: `summary:${event.id}:${c.section}`,
                   title: `${event.title} · ${SECTION_TEXT[c.section]}`,
                   body: c.text,
-                  meta: `근거 기사 ${nums.length}건${status === "ai-draft" ? " · AI 초안(검토 전)" : ""}`,
+                  meta: `근거 기사 ${nums.length}건${c.aiSummary && (status === "ai-draft" || !c.reviewed) ? " · AI 초안(검토 전)" : ""}`,
                   eventId: event.id,
                   articleId: null,
                   url: null,
@@ -267,8 +287,8 @@ function SummaryPanel({
       <p className="mt-4 t-caption text-ink-3" role={status === "loading" ? "status" : undefined}>
         {status === "loading"
           ? "AI(Gemini)가 근거 기사로 최신 요약을 만들고 있어요. 그동안 저장된 요약을 보여드려요."
-          : status === "ai-draft"
-            ? "AI(Gemini)가 근거 기사로 방금 만든 초안이에요. 팀 검토 전이라 틀릴 수 있으니 문장 끝 번호로 근거 기사를 확인해 주세요."
+          : unreviewed
+            ? "AI(Gemini)가 근거 기사로 만든 초안이에요. 팀 검토 전이라 틀릴 수 있으니 문장 끝 번호로 근거 기사를 확인해 주세요."
             : hasAi
               ? "AI(Gemini)가 근거 기사로 쓴 요약이에요. 문장 끝 번호로 근거 기사를 직접 확인해 주세요."
               : "문장 끝 번호로 근거 기사를 확인할 수 있어요."}
@@ -279,6 +299,8 @@ function SummaryPanel({
 
 function MonthPanel({ detail, monthText }: { detail: EventDetail; monthText: string }) {
   const { event, monthArticles } = detail;
+  const monthArticleIds = new Set(monthArticles.map(({ article }) => article.id));
+  const otherMonthArticles = detail.orderedArticles.filter(({ article }) => !monthArticleIds.has(article.id));
   return (
     <div className="flex flex-col gap-6 px-5 pt-5">
       {event.monthSummary && (
@@ -313,6 +335,20 @@ function MonthPanel({ detail, monthText }: { detail: EventDetail; monthText: str
           </ul>
         )}
       </section>
+      {otherMonthArticles.length > 0 && (
+        <section className="flex flex-col gap-3" aria-labelledby="other-month-sources-title">
+          <SectionTitle>
+            <span id="other-month-sources-title">다른 달에 보도된 근거 기사 {otherMonthArticles.length}건</span>
+          </SectionTitle>
+          <ul className="flex flex-col gap-px">
+            {otherMonthArticles.map((a) => (
+              <li key={a.article.id}>
+                <ArticleCard article={a.article} number={a.number} note={a.relevance} from={`/events/${event.id}?tab=month`} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

@@ -15,6 +15,7 @@ create table if not exists articles (
   title text not null,
   publisher text not null,
   published_at date not null,
+  date_from_article_key boolean not null default false,
   url text,                                   -- 원문 주소. 매핑 못 하면 null
   label text check (label in ('fact', 'analysis', 'forecast')),
   fact text,                                  -- 사실·맥락·영향 요약 (본문은 저장하지 않는다)
@@ -58,8 +59,10 @@ create table if not exists claims (
   text text not null,
   label text not null check (label in ('fact', 'analysis', 'forecast')),
   source_article_ids text[] not null default '{}',
-  ai_summary boolean not null default true
+  ai_summary boolean not null default true,
+  reviewed boolean not null default false     -- 팀이 확인했는지 (AI 문장은 확인 전이면 '검토 전' 표시)
 );
+alter table claims add column if not exists reviewed boolean not null default false;
 
 create table if not exists timeline_steps (
   id bigint generated always as identity primary key,

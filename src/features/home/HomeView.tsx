@@ -9,7 +9,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { SearchBox } from "@/components/SearchBox";
 import { cn } from "@/lib/utils";
-import { formatDate, monthLabel } from "@/lib/flow";
+import { formatDate, yearMonthLabel } from "@/lib/flow";
 import { setCurrentIndustry, usePrefs } from "@/store/prefs";
 import { useSession } from "@/store/session";
 import type { Article, Highlight, Industry } from "@/types/domain";
@@ -138,7 +138,7 @@ function IndustryHome({ industry, data }: { industry: Industry; data: HomeData }
       {highlights.length > 0 && (
         <section className="flex flex-col gap-3" aria-labelledby="highlights-title">
           <SectionTitle aside={highlights.some((h) => h.aiSummary) ? <AiBadge /> : undefined}>
-            <span id="highlights-title">2026년 가장 큰 변화</span>
+            <span id="highlights-title">가장 큰 변화</span>
           </SectionTitle>
           <ol className="flex flex-col gap-2">
             {highlights.map((h) => (
@@ -166,7 +166,7 @@ function IndustryHome({ industry, data }: { industry: Industry; data: HomeData }
       <section className="flex flex-col gap-3 rounded-lg bg-inverse p-5 text-white">
         <h2 className="t-heading-section">월별 주요 사건</h2>
         <p className="t-body-sm text-white/80">
-          {monthLabel(flow.first)}부터 {monthLabel(flow.last)}까지 {industry.name} 산업의 큰 사건 {flow.count}개를
+          {yearMonthLabel(flow.first)}부터 {yearMonthLabel(flow.last)}까지 {industry.name} 산업의 큰 사건 {flow.count}개를
           달별로 모았어요. 사건을 누르면 사건 흐름과 근거 기사를 볼 수 있어요.
         </p>
         <ButtonLink

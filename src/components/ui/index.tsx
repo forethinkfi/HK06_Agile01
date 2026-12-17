@@ -10,7 +10,7 @@ import { LABEL_TEXT, type ClaimLabel } from "@/types/domain";
  * - 버튼·칩·기사 카드·일반 패널에는 테두리를 쓰지 않는다.
  */
 
-type ButtonVariant = "primary" | "secondary" | "ghost";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "highlight";
 type ButtonSize = "lg" | "md" | "sm";
 
 const buttonBase =
@@ -20,6 +20,8 @@ const buttonVariant: Record<ButtonVariant, string> = {
     "bg-action text-white shadow-default active:bg-action-pressed disabled:bg-action-disabled disabled:text-ink-3",
   secondary: "bg-surface text-ink shadow-default active:bg-neutral-200 disabled:text-ink-3",
   ghost: "text-ink-2 active:bg-neutral-200",
+  /** 노란 배경 + 차콜 글자 (카카오 로그인 등). 흰 글자는 대비가 낮아 쓰지 않는다 */
+  highlight: "bg-highlight text-ink shadow-default active:bg-highlight-soft",
 };
 const buttonSize: Record<ButtonSize, string> = {
   lg: "h-[52px] px-5 t-label-lg w-full",

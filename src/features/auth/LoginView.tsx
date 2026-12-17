@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Mail, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui";
-import { browseAsGuest, signIn, type Provider } from "@/store/session";
+import { signIn, type Provider } from "@/store/session";
 
 /** 01 로그인. 버튼은 목업: 누르면 로그인한 것으로 보고 관심 설정으로 간다 */
 export function LoginView() {
@@ -28,7 +28,7 @@ export function LoginView() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <Button onClick={() => login("kakao")} className="bg-highlight text-ink active:bg-highlight-soft">
+        <Button variant="highlight" onClick={() => login("kakao")}>
           <MessageCircle aria-hidden size={20} />
           카카오로 시작하기
         </Button>
@@ -39,17 +39,6 @@ export function LoginView() {
         <Button variant="secondary" onClick={() => login("email")}>
           <Mail aria-hidden size={20} />
           이메일로 시작하기
-        </Button>
-        <Button
-          variant="ghost"
-          size="md"
-          className="mt-1 w-full"
-          onClick={() => {
-            browseAsGuest();
-            router.push("/onboarding");
-          }}
-        >
-          로그인 없이 둘러보기
         </Button>
         <p className="mt-2 text-center t-caption text-ink-3">
           로그인하면 구독과 알림 설정, 보관함을 저장해요.

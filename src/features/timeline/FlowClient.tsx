@@ -2,10 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { Button, Chip } from "@/components/ui";
-import { BottomSheet } from "@/components/ui/BottomSheet";
 import { ScrapButton } from "@/components/ui/ScrapButton";
 import { cn } from "@/lib/utils";
 import { readFlowPosition, saveFlowPosition, useFlowPosition } from "@/store/flowPosition";
@@ -71,7 +69,7 @@ export function EventCard({
           key: `event:${event.id}`,
           title: event.title,
           body: null,
-          meta: `2026년 ${monthText}`,
+          meta: monthText,
           eventId: event.id,
           articleId: null,
           url: null,
@@ -97,79 +95,5 @@ export function MoreEvents({ count, children }: { count: number; children: React
     >
       더 보기 ({count}건) <ChevronDown aria-hidden size={16} />
     </button>
-  );
-}
-
-const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
-const pad = (m: number) => String(m).padStart(2, "0");
-
-/** 04-1 기간 선택: 2026년 안에서 달을 고르면 첫 달~마지막 달 사이 사건만 보여준다 */
-export function PeriodPicker({ from, to, label }: { from: string | null; to: string | null; label: string }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const [open, setOpen] = useState(false);
-  const initial = () => {
-    if (!from || !to) return [] as number[];
-    const a = Number(from.slice(5)), b = Number(to.slice(5));
-    return MONTHS.filter((m) => m >= a && m <= b);
-  };
-  const [picked, setPicked] = useState<number[]>(initial);
-
-  function apply() {
-    const next = new URLSearchParams(params.toString());
-    if (picked.length === 0) {
-      next.delete("from");
-      next.delete("to");
-    } else {
-      next.set("from", `2026-${pad(Math.min(...picked))}`);
-      next.set("to", `2026-${pad(Math.max(...picked))}`);
-    }
-    setOpen(false);
-    router.replace(`${pathname}?${next.toString()}`);
-  }
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          setPicked(initial());
-          setOpen(true);
-        }}
-        className="touch-48 flex h-11 items-center gap-1 rounded-md bg-surface px-3 t-label-md shadow-default active:bg-neutral-200"
-        aria-haspopup="dialog"
-      >
-        {label}
-        <ChevronDown aria-hidden size={16} />
-        <span className="sr-only">기간 바꾸기</span>
-      </button>
-      <BottomSheet open={open} onClose={() => setOpen(false)} title="기간 선택">
-        <p className="mb-2 t-label-md text-ink-2">년도</p>
-        <p className="mb-5 t-body-md">2026년 <span className="t-caption text-ink-3">(MVP 는 2026년만 볼 수 있어요)</span></p>
-        <p className="mb-2 t-label-md text-ink-2">월 (여러 개 선택 가능)</p>
-        <div className="grid grid-cols-4 gap-2">
-          {MONTHS.map((m) => (
-            <Chip
-              key={m}
-              selected={picked.includes(m)}
-              onClick={() => setPicked((p) => (p.includes(m) ? p.filter((x) => x !== m) : [...p, m]))}
-              className="h-11 px-0"
-            >
-              {m}월
-            </Chip>
-          ))}
-        </div>
-        <p className="mt-3 t-caption text-ink-3">고른 달 중 첫 달부터 마지막 달까지 보여줘요. 아무것도 고르지 않으면 한 해 전체예요.</p>
-        <div className="mt-5 grid grid-cols-2 gap-2">
-          <Button variant="secondary" size="md" onClick={() => setOpen(false)}>
-            취소
-          </Button>
-          <Button size="md" onClick={apply}>
-            적용
-          </Button>
-        </div>
-      </BottomSheet>
-    </>
   );
 }

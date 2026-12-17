@@ -273,8 +273,8 @@ function ScrapCard({
 
       <div className="flex flex-wrap gap-x-4">
         {scrap.eventId && !eventGone && (
-          <Link href={`/events/${scrap.eventId}`} className="flex h-12 items-center t-label-md text-link">
-            지금 사건 보기 ›
+          <Link href={`/events/${scrap.eventId}/related`} className="flex h-12 items-center t-label-md text-link">
+            현재 흐름에서 보기 ›
           </Link>
         )}
         {scrap.articleId && (

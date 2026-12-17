@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { TopBar } from "@/components/layout/TopBar";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { Notice } from "@/components/ui";
-import { EventCard, MoreEvents, PeriodPicker, ScrollRestorer } from "@/features/timeline/FlowClient";
-import { monthLabel } from "@/lib/flow";
+import { EventCard, MoreEvents, ScrollRestorer } from "@/features/timeline/FlowClient";
+import { PeriodSelect } from "@/components/PeriodSelect";
+import { normalizeRange, PERIOD_END, PERIOD_START, yearMonthLabel } from "@/lib/flow";
 import { monthParam } from "@/lib/http";
 import { getDataset } from "@/services/dataset";
 import { getIndustry, getTimeline } from "@/services/repository";
@@ -29,8 +30,7 @@ async function Content({ searchParams }: Pick<PageProps<"/timeline">, "searchPar
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
   const industryId = one(sp.industry) ?? "semiconductor";
   // 잘못된 형식이면 기간 제한 없이 보여준다
-  const from = monthParam(one(sp.from)) ?? null;
-  const to = monthParam(one(sp.to)) ?? null;
+  const { from, to } = normalizeRange(monthParam(one(sp.from)) ?? null, monthParam(one(sp.to)) ?? null);
 
   const industry = await getIndustry(industryId);
   if (!industry) notFound();
@@ -38,25 +38,17 @@ async function Content({ searchParams }: Pick<PageProps<"/timeline">, "searchPar
   const ds = await getDataset();
   const basisOf = (id: string) => ds.events.find((e) => e.id === id)?.basisDate ?? null;
 
-  const ranged = from && to;
-  const label = ranged ? `${from.slice(2).replace("-", ".")}–${to.slice(5)}` : "2026년";
+  const start = from ?? PERIOD_START;
+  const end = to ?? PERIOD_END;
 
   return (
     <main className="flex flex-1 flex-col px-5 pb-12">
       <ScrollRestorer />
-      <div className="flex items-center justify-between gap-3 py-2">
-        <h1 className="t-heading-xs">
-          2026년 {industry.name}
-          <br />
-          월별 주요 사건
-        </h1>
-        <PeriodPicker from={from} to={to} label={label} />
-      </div>
-      {ranged && (
-        <p className="t-body-sm text-ink-2">
-          2026년 {monthLabel(from)} – {monthLabel(to)} 사건만 보여줘요
-        </p>
-      )}
+      <h1 className="py-2 t-heading-xs">{industry.name} 월별 주요 사건</h1>
+      <PeriodSelect from={from} to={to} />
+      <p className="mt-3 t-body-sm text-ink-2">
+        {yearMonthLabel(start)} – {yearMonthLabel(end)} 사건을 보여줘요
+      </p>
       <p className="mt-1 mb-5 t-body-sm text-ink-2">사건을 누르면 사건 흐름과 그달 기사를 볼 수 있어요.</p>
 
       {months.length === 0 ? (
@@ -67,15 +59,15 @@ async function Content({ searchParams }: Pick<PageProps<"/timeline">, "searchPar
             <li key={m.month} className="flex flex-col gap-2">
               <h2 className="relative t-heading-section">
                 <span aria-hidden className="absolute top-2 -left-[23px] size-3 rounded-full bg-action" />
-                {monthLabel(m.month)}
+                {yearMonthLabel(m.month)}
               </h2>
               {m.events.map((e) => (
-                <EventCard key={e.id} event={e} monthText={monthLabel(m.month)} basisDate={basisOf(e.id)} />
+                <EventCard key={e.id} event={e} monthText={yearMonthLabel(m.month)} basisDate={basisOf(e.id)} />
               ))}
               {m.hasMore && (
                 <MoreEvents count={m.moreEvents.length}>
                   {m.moreEvents.map((e) => (
-                    <EventCard key={e.id} event={e} monthText={monthLabel(m.month)} basisDate={basisOf(e.id)} />
+                    <EventCard key={e.id} event={e} monthText={yearMonthLabel(m.month)} basisDate={basisOf(e.id)} />
                   ))}
                 </MoreEvents>
               )}

@@ -101,3 +101,32 @@ test("검색: 사건명으로도 찾는다", () => {
   const r = searchArticles("메모리플레이션", articles, events, "semiconductor");
   assert.ok(r.some((a) => a.id === "c1")); // 제목에는 없지만 사건명에 있음
 });
+
+test("서비스 기간은 2025년 1월 – 2026년 12월 (24개월)", async () => {
+  const { periodMonths, PERIOD_START, PERIOD_END } = await import("../../src/lib/flow.ts");
+  const months = periodMonths();
+  assert.equal(months.length, 24);
+  assert.equal(months[0], PERIOD_START);
+  assert.equal(months.at(-1), PERIOD_END);
+  assert.equal(months[12], "2026-01");
+});
+
+test("기간 정리: 범위 밖은 안으로, 시작이 끝보다 늦으면 바꾼다", async () => {
+  const { normalizeRange } = await import("../../src/lib/flow.ts");
+  assert.deepEqual(normalizeRange("2024-05", "2027-03"), { from: "2025-01", to: "2026-12" });
+  assert.deepEqual(normalizeRange("2026-04", "2025-02"), { from: "2025-02", to: "2026-04" });
+  assert.deepEqual(normalizeRange(null, null), { from: null, to: null });
+});
+
+test("흐름은 서비스 기간 밖 사건을 넣지 않는다", () => {
+  const months = groupByMonth([fakeEvent("old", "2024-12", 1), fakeEvent("in", "2025-03", 1)]).map((m) => m.month);
+  assert.deepEqual(months, ["2025-03"]);
+});
+
+test("검색: 키워드 + 기간을 함께, 기간만으로도 찾는다", () => {
+  const both = searchArticles("삼성", articles, events, "semiconductor", { from: "2026-02", to: "2026-02" });
+  assert.ok(both.length > 0 && both.every((a) => a.publishedAt.startsWith("2026-02")));
+  const onlyPeriod = searchArticles("", articles, events, "semiconductor", { from: "2026-11", to: "2026-12" });
+  assert.ok(onlyPeriod.length > 0 && onlyPeriod.every((a) => a.publishedAt >= "2026-11"));
+  assert.deepEqual(searchArticles("", articles, events, "semiconductor"), []);
+});

@@ -24,7 +24,7 @@ export function ArticleCard({
   /** 기사에서 "뒤로"를 누르면 돌아올 앱 안 주소 */
   from?: string;
 }) {
-  const meta = `${article.publisher} · ${formatDate(article.publishedAt)}`;
+  const meta = `${article.publisher} · ${formatDate(article.publishedAt)}${article.dateFromArticleKey ? " (기사 키 기준)" : ""}`;
   return (
     <article className="flex gap-1 bg-surface py-4 pr-1 pl-4">
       <Link href={from ? `/articles/${article.id}?from=${encodeURIComponent(from)}` : `/articles/${article.id}`} className="flex min-w-0 flex-1 flex-col gap-2 active:opacity-70">

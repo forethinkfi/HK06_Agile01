@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** 사건 상세의 탭 2개: 사건 전체 흐름 / n월 기사만 보기 */
+/** 사건 상세의 탭 2개: 사건 전체 흐름 / 월별 기사와 연결 근거 */
 export function EventTabs({
   initial,
   monthText,
@@ -19,7 +19,7 @@ export function EventTabs({
   const [tab, setTab] = useState(initial);
   const tabs = [
     { id: "flow" as const, label: "사건 전체 흐름" },
-    { id: "month" as const, label: `${monthText} 기사만 보기` },
+    { id: "month" as const, label: `${monthText} 기사·근거` },
   ];
   return (
     <>

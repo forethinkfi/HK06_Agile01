@@ -5,7 +5,7 @@ import { PageLoading } from "@/components/layout/PageLoading";
 import { BackLink } from "@/components/layout/BackLink";
 import { ArticleCard } from "@/components/ArticleCard";
 import { Notice } from "@/components/ui";
-import { eventMonth, monthLabel } from "@/lib/flow";
+import { eventMonth, yearMonthLabel } from "@/lib/flow";
 import { getIndustry, getRelated } from "@/services/repository";
 
 export const metadata: Metadata = { title: "관련 뉴스 흐름" };
@@ -34,7 +34,7 @@ async function Content({ params }: Pick<PageProps<"/events/[id]/related">, "para
       <main className="flex flex-1 flex-col gap-6 px-5 pb-12">
         <div className="flex flex-col gap-1">
           <p className="t-label-md text-ink-2">
-            2026년 {monthLabel(eventMonth(event))} · {industry?.name}
+            {yearMonthLabel(eventMonth(event))} · {industry?.name}
           </p>
           <h1 className="t-heading-sm">{event.title}</h1>
           <p className="mt-1 t-body-sm text-ink-2">

@@ -118,9 +118,9 @@ export async function getArticleDetail(id: string) {
   };
 }
 
-export async function search(query: string, industryId: string | null) {
+export async function search(query: string, industryId: string | null, range: { from?: string | null; to?: string | null } = {}) {
   const ds = await getDataset();
-  return searchArticles(query, ds.articles, ds.events, industryId);
+  return searchArticles(query, ds.articles, ds.events, industryId, range);
 }
 
 export async function getRecentNews() {

@@ -17,6 +17,7 @@ npm run dev        # http://localhost:3000
 | `npm run lint` | ESLint |
 | `npm test` | 단위 테스트 (흐름 묶기·검색·근거 번호) |
 | `npm run seed` | 목업 데이터를 Supabase 에 넣기 (서비스 키 필요) |
+| `npm run ai:precompute` | 사건 요약을 Gemini 로 미리 만들기. 기본은 미리보기(확인용 CSV 만), `--write` 로 저장, `--source <기사 본문 파일>` 로 RAG 재료 보강 |
 
 ## TRANDIG MVP
 

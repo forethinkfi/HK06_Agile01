@@ -6,10 +6,15 @@ export function SearchBox({
   industryId,
   defaultValue,
   allIndustries = false,
+  from,
+  to,
 }: {
   industryId: string | null;
   defaultValue?: string;
   allIndustries?: boolean;
+  /** 고른 기간을 검색할 때도 유지 */
+  from?: string | null;
+  to?: string | null;
 }) {
   return (
     <Form action="/search" role="search" className="flex h-[52px] items-center gap-2 rounded-md border border-line bg-surface pl-4 shadow-default">
@@ -29,6 +34,8 @@ export function SearchBox({
       />
       {industryId && <input type="hidden" name="industry" value={industryId} />}
       {allIndustries && <input type="hidden" name="scope" value="all" />}
+      {from && <input type="hidden" name="from" value={from} />}
+      {to && <input type="hidden" name="to" value={to} />}
       <button type="submit" className="h-full shrink-0 rounded-r-md px-4 t-label-md text-link active:bg-neutral-200">
         검색
       </button>

@@ -104,6 +104,7 @@ async function main() {
         label: c.label,
         source_article_ids: c.sourceArticleIds,
         ai_summary: c.aiSummary,
+        reviewed: c.reviewed ?? false,
       })),
     ),
   );
