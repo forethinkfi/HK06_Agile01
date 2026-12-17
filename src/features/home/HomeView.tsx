@@ -7,7 +7,7 @@ import { Bookmark, ChevronDown, ChevronRight, SlidersHorizontal } from "lucide-r
 import { AiBadge, ButtonLink, Notice, SectionTitle } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PageLoading } from "@/components/layout/PageLoading";
-import { SearchBox } from "@/components/SearchBox";
+import { HomeSearch } from "./HomeSearch";
 import { cn } from "@/lib/utils";
 import { formatDate, yearMonthLabel } from "@/lib/flow";
 import { setCurrentIndustry, usePrefs } from "@/store/prefs";
@@ -41,8 +41,10 @@ export function HomeView({ data }: { data: HomeData }) {
     <>
       <HomeHeader industries={data.industries} current={current} subscribed={subscribed} />
       <main className="flex flex-1 flex-col gap-8 px-5 pt-2 pb-12">
-        <SearchBox industryId={current?.id ?? null} allIndustries={!current} />
-        {current ? <IndustryHome industry={current} data={data} /> : <AllIndustriesHome data={data} />}
+        {/* 검색 결과는 다른 화면으로 넘어가지 않고 이 자리에 보여준다 */}
+        <HomeSearch key={current?.id ?? "all"} industryId={current?.id ?? null} industryName={current?.name ?? "전체 산업"}>
+          {current ? <IndustryHome industry={current} data={data} /> : <AllIndustriesHome data={data} />}
+        </HomeSearch>
       </main>
     </>
   );
