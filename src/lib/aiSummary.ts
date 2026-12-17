@@ -112,3 +112,19 @@ export function parseSummary(raw: string, articles: SummaryArticle[]): Claim[] |
   }
   return out;
 }
+
+/**
+ * 모델 이름 목록에서 쓸 모델을 고른다.
+ * 정식(이름에 preview·exp·lite 없음)을 먼저, 그중 버전 숫자가 큰 것, 같으면 이름이 짧은 것.
+ */
+export function pickBestModel(names: string[]): string | null {
+  if (names.length === 0) return null;
+  const version = (n: string) => Number(/gemini-(\d+(?:\.\d+)?)/.exec(n)?.[1] ?? 0);
+  const unstable = (n: string) => /preview|exp|lite/.test(n);
+  return [...names].sort(
+    (a, b) =>
+      Number(unstable(a)) - Number(unstable(b)) ||
+      version(b) - version(a) ||
+      a.length - b.length,
+  )[0];
+}

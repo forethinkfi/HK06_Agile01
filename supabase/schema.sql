@@ -112,3 +112,11 @@ begin
     execute format('create policy "public read" on %I for select to anon, authenticated using (true)', t);
   end loop;
 end $$;
+
+-- ── 읽기 권한(GRANT): 최근 Supabase 는 새 테이블에 anon 권한을 자동으로 주지 않는다 ──
+-- 권한이 없으면 "permission denied for table ..." 오류가 난다. 쓰기 권한은 주지 않는다.
+grant usage on schema public to anon, authenticated;
+grant select on
+  industries, articles, events, event_articles, claims,
+  timeline_steps, related_groups, highlights, recent_news
+to anon, authenticated;

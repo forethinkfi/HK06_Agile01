@@ -51,3 +51,13 @@ test("사건에 없는 근거 번호, 빈 근거, 깨진 JSON, 구분 누락은 
   long.claims[0].text = "가".repeat(500);
   assert.equal(parseSummary(JSON.stringify(long), articles), null);
 });
+
+test("모델 고르기: 정식 → 버전 높은 순 → 짧은 이름", async () => {
+  const { pickBestModel } = await import("../../src/lib/aiSummary.ts");
+  assert.equal(pickBestModel([]), null);
+  assert.equal(
+    pickBestModel(["gemini-2.5-flash", "gemini-3.0-flash-preview", "gemini-3.0-flash", "gemini-3.0-flash-lite", "gemini-3.0-flash-001"]),
+    "gemini-3.0-flash",
+  );
+  assert.equal(pickBestModel(["gemini-3.1-flash-preview"]), "gemini-3.1-flash-preview");
+});
