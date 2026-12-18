@@ -10,6 +10,7 @@ import { MonthPickerUrl } from "@/components/MonthPickerUrl";
 import { normalizeRange, parseMonthSelection, selectionText, yearMonthLabel } from "@/lib/flow";
 import { monthParam } from "@/lib/http";
 import { getIndustry, search } from "@/services/repository";
+import { ScreenView } from "@/components/analytics/Analytics";
 
 export const metadata: Metadata = { title: "검색 결과" };
 
@@ -20,7 +21,8 @@ export const metadata: Metadata = { title: "검색 결과" };
 export default function SearchPage({ searchParams }: PageProps<"/search">) {
   return (
     <>
-      <TopBar back={{ href: "/", label: "홈" }} />
+      <ScreenView type="search" />
+      <TopBar back={{ href: "/home", label: "홈" }} />
       <Suspense fallback={<PageLoading />}>
         <Content searchParams={searchParams} />
       </Suspense>
@@ -69,7 +71,7 @@ async function Content({ searchParams }: Pick<PageProps<"/search">, "searchParam
           {results.length === 0 ? (
             <Notice>결과가 없어요. 다른 키워드나 기간으로 찾거나 전체 산업에서 찾아보세요.</Notice>
           ) : (
-            <ul className="flex flex-col gap-px">
+            <ul className="flex flex-col gap-3">
               {results.map((a) => (
                 <li key={a.id}>
                   <ArticleCard article={a} from={backHref} />

@@ -22,8 +22,7 @@ export function SearchBox({
   months?: string[];
 }) {
   return (
-    <Form action="/search" role="search" className="search-field flex h-[52px] items-center gap-2 rounded-md border border-line bg-surface pl-4 shadow-default">
-      <Search aria-hidden size={20} className="shrink-0 text-ink-3" />
+    <Form action="/search" role="search" className="search-field flex h-[52px] items-center gap-3 rounded-md bg-surface pl-4 shadow-default">
       <label className="sr-only" htmlFor="search-q">
         키워드 검색
       </label>
@@ -34,8 +33,8 @@ export function SearchBox({
         required
         maxLength={50}
         defaultValue={defaultValue}
-        placeholder="키워드로 기사 찾기 (예: 삼성)"
-        className="h-full min-w-0 flex-1 bg-transparent t-body-md outline-none placeholder:text-ink-3"
+        placeholder={allIndustries ? "전체 산업 안에서 키워드 검색" : "선택한 산업 안에서 키워드 검색"}
+        className="h-full min-w-0 flex-1 bg-transparent t-body-md outline-none placeholder:text-ink-2"
       />
       {industryId && <input type="hidden" name="industry" value={industryId} />}
       {allIndustries && <input type="hidden" name="scope" value="all" />}
@@ -43,9 +42,9 @@ export function SearchBox({
       {to && <input type="hidden" name="to" value={to} />}
       {year && <input type="hidden" name="year" value={year} />}
       {year && months && months.length > 0 && <input type="hidden" name="m" value={months.join(",")} />}
-      <button type="submit" className="h-full shrink-0 rounded-r-md px-4 t-label-md text-link active:bg-neutral-200">
-        검색
-      </button>
+      <button type="submit" aria-label="검색" className="flex h-full w-14 shrink-0 items-center justify-center rounded-r-md text-ink active:text-action-pressed">
+            <Search aria-hidden size={24} />
+          </button>
     </Form>
   );
 }

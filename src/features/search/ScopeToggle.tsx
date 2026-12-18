@@ -9,7 +9,7 @@ export function ScopeToggle({ all, industryName }: { all: boolean; industryName:
   const pathname = usePathname();
   const params = useSearchParams();
   return (
-    <div className="flex h-[52px] items-center justify-between rounded-md border border-line bg-surface pr-1 pl-4">
+    <div className="flex h-[52px] items-center justify-between rounded-md bg-surface pr-1 pl-4">
       <span className="t-label-md">
         전체 산업에서 찾기
         <span className="ml-1 t-caption text-ink-3">{all ? "모든 산업" : `${industryName}만`}</span>

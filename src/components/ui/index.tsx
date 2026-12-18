@@ -1,16 +1,17 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { Sparkles } from "lucide-react";
+import { ChevronDown, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LABEL_TEXT, type ClaimLabel } from "@/types/domain";
 
 /*
- * 공통 UI. 디자인 시스템 v1.1 기준.
+ * 공통 UI. 디자인 시스템 v1.7 기준.
  * - Hover 없음, 누를 때(active) action-pressed.
  * - 버튼·칩·기사 카드·일반 패널에는 테두리를 쓰지 않는다.
+ * - 버튼: 프라이머리 차콜 / CTA 코발트 / 세컨더리 흰색 / 텍스트(투명, text/tertiary). 높이 52·모서리 8·좌우 16.
  */
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "highlight";
+type ButtonVariant = "primary" | "cta" | "secondary" | "ghost" | "text" | "highlight";
 type ButtonSize = "lg" | "md" | "sm";
 
 const buttonBase =
@@ -18,13 +19,16 @@ const buttonBase =
 const buttonVariant: Record<ButtonVariant, string> = {
   primary:
     "bg-action text-white shadow-default active:bg-action-pressed disabled:bg-action-disabled disabled:text-ink-3",
+  cta: "bg-link text-white shadow-default active:bg-[#2445b8] disabled:bg-action-disabled disabled:text-ink-3",
   secondary: "bg-surface text-ink shadow-default active:bg-neutral-200 disabled:text-ink-3",
   ghost: "text-ink-2 active:bg-neutral-200",
+  /** 텍스트 버튼: 투명 배경, text/tertiary, 그림자 없음 (건너뛰기 등 보조 행동) */
+  text: "text-ink-3 active:text-ink",
   /** 노란 배경 + 차콜 글자 (카카오 로그인 등). 흰 글자는 대비가 낮아 쓰지 않는다 */
   highlight: "bg-highlight text-ink shadow-default active:bg-highlight-soft",
 };
 const buttonSize: Record<ButtonSize, string> = {
-  lg: "h-[52px] px-5 t-label-lg w-full",
+  lg: "h-[52px] px-4 t-label-lg w-full",
   md: "h-11 px-4 t-label-md",
   sm: "h-8 px-3 t-label-sm",
 };
@@ -51,20 +55,30 @@ export function ButtonLink({
   return <Link className={buttonClass(variant, size, className)} {...props} />;
 }
 
-/** 산업 선택 칩 (46px). 선택되면 차콜 배경 + ✓ 글자로 색 없이도 구분 */
+/**
+ * 산업 선택 칩 (v1.7: 100×46, 반경 4, 테두리·그림자 없음).
+ * 기본은 종이색 배경·차콜 14 Regular, 선택형은 차콜 배경·종이색 14 Medium. ✓ 로 색 없이도 구분
+ */
 export function Chip({
   selected,
   children,
   className,
+  on = "surface",
   ...props
-}: ComponentProps<"button"> & { selected: boolean }) {
+}: ComponentProps<"button"> & {
+  selected: boolean;
+  /** 칩이 놓인 배경. 흰 패널 위면 surface(종이색 칩), 종이색 화면 위면 paper(흰 칩) */
+  on?: "surface" | "paper";
+}) {
   return (
     <button
       type="button"
       aria-pressed={selected}
       className={cn(
-        "touch-48 h-[46px] whitespace-nowrap rounded-md px-3 t-label-md shadow-default transition-colors",
-        selected ? "bg-action text-white active:bg-action-pressed" : "bg-surface text-ink active:bg-neutral-200",
+        "touch-48 h-[46px] whitespace-nowrap rounded-sm px-3 transition-colors",
+        selected
+          ? "bg-inverse t-label-md text-paper active:bg-action-pressed"
+          : cn("t-body-sm text-ink active:bg-neutral-200", on === "paper" ? "bg-surface shadow-default" : "bg-paper"),
         className,
       )}
       {...props}
@@ -75,7 +89,7 @@ export function Chip({
   );
 }
 
-/** 토글 52×28. 터치 영역은 48px 이상 */
+/** 토글 (v1.7 컴포넌트 실측 60×28, 반경 14, 손잡이 18, 안쪽 4px). 터치 영역은 48px 이상 */
 export function Toggle({
   checked,
   onChange,
@@ -92,20 +106,20 @@ export function Toggle({
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className="flex h-12 w-14 items-center justify-center"
+      className="flex h-12 w-16 items-center justify-center"
     >
-      {/* 트랙 52×28, 손잡이 24px. 왼쪽 끝(2px)에서 오른쪽 끝(26px)까지만 움직인다 */}
+      {/* 트랙 60×28, 손잡이 18px. 안쪽 4px 에서 오른쪽 끝(38px)까지만 움직인다 */}
       <span
         aria-hidden
         className={cn(
-          "relative block h-7 w-[52px] shrink-0 rounded-full transition-colors",
+          "relative block h-7 w-[60px] shrink-0 rounded-[14px] transition-colors",
           checked ? "bg-action" : "bg-neutral-300",
         )}
       >
         <span
           className={cn(
-            "absolute top-0.5 left-0 block size-6 rounded-full bg-white shadow-default transition-transform duration-150",
-            checked ? "translate-x-[26px]" : "translate-x-0.5",
+            "absolute top-[5px] left-0 block size-[18px] rounded-full bg-white shadow-default transition-transform duration-150",
+            checked ? "translate-x-[38px]" : "translate-x-1",
           )}
         />
       </span>
@@ -113,20 +127,29 @@ export function Toggle({
   );
 }
 
-/** 사실·분석·전망 라벨. 색만으로 구분하지 않도록 모양(■◆◇)과 글자를 함께 쓴다 */
-const LABEL_MARK: Record<ClaimLabel, string> = { fact: "■", analysis: "◆", forecast: "◇" };
-const LABEL_STYLE: Record<ClaimLabel, string> = {
-  fact: "bg-inverse text-white",
-  analysis: "bg-link-soft text-link",
-  forecast: "bg-surface text-ink-2 ring-1 ring-inset ring-neutral-400",
-};
-
-export function LabelTag({ label, className }: { label: ClaimLabel; className?: string }) {
+/**
+ * 사실·분석·전망 태그 (v1.7: 높이 22, 좌우 6·상하 2, 반경 4, 12/500/18, 테두리 없음).
+ * 기본은 흰색, 전망은 강조(노란색). 흰 카드 위에서는 on="surface" 로 종이색 배경을 쓴다.
+ */
+export function LabelTag({
+  label,
+  className,
+  on = "paper",
+}: {
+  label: ClaimLabel;
+  className?: string;
+  /** 태그가 놓인 배경. 흰 카드 위면 surface */
+  on?: "paper" | "surface";
+}) {
+  const tone = label === "forecast" ? "bg-highlight" : on === "surface" ? "bg-paper" : "bg-surface";
   return (
-    <span className={cn("inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm px-1.5 t-label-sm", LABEL_STYLE[label], className)}>
-      <span aria-hidden className="text-[9px]">
-        {LABEL_MARK[label]}
-      </span>
+    <span
+      className={cn(
+        "inline-flex h-[22px] shrink-0 items-center whitespace-nowrap rounded-sm px-1.5 py-0.5 t-label-sm text-ink",
+        tone,
+        className,
+      )}
+    >
       {LABEL_TEXT[label]}
     </span>
   );
@@ -135,7 +158,7 @@ export function LabelTag({ label, className }: { label: ClaimLabel; className?: 
 /** 'AI 요약' 표시 (PRD 8장) */
 export function AiBadge({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-sm bg-highlight-soft px-1.5 t-label-sm text-ink", className)}>
+    <span className={cn("inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-nowrap rounded-sm bg-highlight-soft px-1.5 t-label-sm text-ink", className)}>
       <Sparkles aria-hidden size={12} />
       AI 요약
     </span>
@@ -152,13 +175,116 @@ export function SourceRefs({ numbers }: { numbers: number[] }) {
   );
 }
 
-export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+/**
+ * 액션 가이드 (v1.7 §02): 24×4 코발트 직각 마커 + 12px 간격 + 16/700/26 차콜 문구.
+ * 다음 행동을 해야 하는 영역이나 산업·섹션 소제목의 시작점에 둔다.
+ */
+export function ActionGuide({
+  children,
+  marker = true,
+  as: Tag = "h2",
+  id,
+  className,
+}: {
+  children: ReactNode;
+  marker?: boolean;
+  as?: "h1" | "h2" | "h3" | "p";
+  id?: string;
+  className?: string;
+}) {
   return (
-    <div className="flex items-end justify-between gap-3">
-      <h2 className="t-heading-section">{children}</h2>
+    <Tag id={id} className={cn("flex min-h-[26px] items-center gap-3 t-heading-section text-ink", className)}>
+      {marker && <span aria-hidden className="block h-1 w-6 shrink-0 bg-link" />}
+      <span className="min-w-0">{children}</span>
+    </Tag>
+  );
+}
+
+/** 소제목 행 (소제목 슬롯): 왼쪽 액션 가이드, 오른쪽 선택적 버튼 */
+export function SectionTitle({
+  children,
+  aside,
+  marker = true,
+  id,
+}: {
+  children: ReactNode;
+  aside?: ReactNode;
+  marker?: boolean;
+  id?: string;
+}) {
+  return (
+    <div className="relative flex items-center justify-between gap-3">
+      <ActionGuide marker={marker} id={id}>
+        {children}
+      </ActionGuide>
       {aside}
     </div>
   );
+}
+
+/** 소제목 오른쪽 코발트 액션 (레이블 + 24px 아이콘, 간격 8px). 예: '월별 흐름' */
+export const sectionActionClass = "touch-48 flex shrink-0 items-center gap-2 t-label-md text-link active:opacity-70";
+
+/**
+ * 드롭다운 (v1.7: 353×52, 모서리 8, 좌우 16, 흰 배경 + 기본 그림자, 오른쪽 20px chevron-down).
+ * 눌렀을 때 바텀시트 등을 여는 버튼으로 쓴다.
+ */
+export function Dropdown({
+  value,
+  label,
+  className,
+  ...props
+}: ComponentProps<"button"> & { value: ReactNode; label: string }) {
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      className={cn(
+        "flex h-[52px] w-full items-center justify-between gap-3 rounded-md bg-surface px-4 t-label-lg text-ink shadow-default active:bg-neutral-200",
+        className,
+      )}
+      {...props}
+    >
+      <span className="min-w-0 truncate">
+        <span className="sr-only">{label}: </span>
+        {value}
+      </span>
+      <ChevronDown aria-hidden size={20} className="shrink-0" />
+    </button>
+  );
+}
+
+/**
+ * 제목 + 패널 (소제목 슬롯 '제목 + 패널' 변형): 흰 컨테이너, 패딩 16, 제목 행과 패널 사이 24,
+ * 노란 하이라이트 제목과 오른쪽 코발트 기사 수.
+ */
+export function TitlePanel({
+  title,
+  count,
+  children,
+  className,
+}: {
+  title: ReactNode;
+  count?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex flex-col gap-6 bg-surface p-4 shadow-default", className)}>
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="min-w-0 t-heading-md tracking-[-0.01em]">
+          <span className="hl-underline">{title}</span>
+        </h3>
+        {count !== undefined && <span className="shrink-0 pt-1 t-label-md text-link">{count}</span>}
+      </div>
+      <div className="flex flex-col gap-2">{children}</div>
+    </div>
+  );
+}
+
+/** 내용 구분선 1px (#CCCCCC) */
+export function Divider({ className }: { className?: string }) {
+  return <hr className={cn("border-0 border-t border-line", className)} />;
 }
 
 /** 빈 상태·안내 문구 */

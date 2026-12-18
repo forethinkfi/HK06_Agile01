@@ -3,14 +3,18 @@ import { Suspense } from "react";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { LibraryView, type EventStates } from "@/features/library/LibraryView";
 import { getDataset } from "@/services/dataset";
+import { ScreenView } from "@/components/analytics/Analytics";
 
 export const metadata: Metadata = { title: "보관함" };
 
 export default function LibraryPage() {
   return (
-    <Suspense fallback={<PageLoading />}>
-      <Content />
-    </Suspense>
+    <>
+      <ScreenView type="library" />
+      <Suspense fallback={<PageLoading />}>
+        <Content />
+      </Suspense>
+    </>
   );
 }
 

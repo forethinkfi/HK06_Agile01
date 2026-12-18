@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { BackLink } from "@/components/layout/BackLink";
 import { ArticleCard } from "@/components/ArticleCard";
+import { ScreenView, TrackedLink } from "@/components/analytics/Analytics";
 import { Notice } from "@/components/ui";
 import { eventMonth, formatDate, yearMonthLabel } from "@/lib/flow";
 import { safeReturnPath } from "@/lib/http";
@@ -38,10 +38,11 @@ async function Content({ params, searchParams }: Pick<PageProps<"/events/[id]/re
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex h-14 items-center bg-paper/95 px-2 backdrop-blur">
+      <ScreenView type="related_flow" industryId={event.industryId} />
+      <header className="app-header">
         <BackLink href={from ?? `/events/${event.id}`} label={from ? "월별 주요 사건" : "사건으로"} />
       </header>
-      <main className="flex flex-1 flex-col gap-6 px-5 pb-12">
+      <main className="flex flex-1 flex-col gap-6 px-5 pt-6 pb-12">
         <div className="flex flex-col gap-1">
           <p className="t-label-md text-ink-2">
             {yearMonthLabel(eventMonth(event))} · {industry?.name}
@@ -57,11 +58,12 @@ async function Content({ params, searchParams }: Pick<PageProps<"/events/[id]/re
             <h2 id="flow-events" className="t-heading-section">
               이 흐름의 사건 {flowEvents.length}건
             </h2>
-            <ul className="flex flex-col gap-px">
+            <ul className="flex flex-col gap-3">
               {flowEvents.map((e) => (
                 <li key={e.id}>
-                  <Link
+                  <TrackedLink
                     href={`/events/${e.id}`}
+                    select={{ kind: "event", id: e.id, origin: "related_flow" }}
                     aria-current={e.id === event.id && !fromFlow ? "page" : undefined}
                     className="flex items-center gap-2 bg-surface p-4 active:opacity-70"
                   >
@@ -70,7 +72,7 @@ async function Content({ params, searchParams }: Pick<PageProps<"/events/[id]/re
                       <span className="t-label-lg">{e.title}</span>
                     </span>
                     <ChevronRight aria-hidden size={18} className="shrink-0 text-ink-3" />
-                  </Link>
+                  </TrackedLink>
                 </li>
               ))}
             </ul>
@@ -86,10 +88,10 @@ async function Content({ params, searchParams }: Pick<PageProps<"/events/[id]/re
                 {"①②③④⑤⑥⑦⑧⑨"[i] ?? `${i + 1}.`} {g.title}
               </h2>
               <p className="t-body-sm text-ink-2">{g.description}</p>
-              <ul className="flex flex-col gap-px">
+              <ul className="flex flex-col gap-3">
                 {g.articles.map((a) => (
                   <li key={a.id}>
-                    <ArticleCard article={a} from={here} />
+                    <ArticleCard article={a} from={here} select={{ kind: "article", id: a.id, origin: "related_flow", eventId: event.id }} />
                   </li>
                 ))}
               </ul>

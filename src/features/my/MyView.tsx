@@ -9,7 +9,7 @@ import { signOut, useSession } from "@/store/session";
 import type { Industry } from "@/types/domain";
 
 /** 하단 탭 '마이': 관심 산업 확인·변경, 로그아웃, 서비스 안내 */
-export function MyView({ industries }: { industries: Industry[] }) {
+export function MyView({ industries, analytics }: { industries: Industry[]; analytics: boolean }) {
   const session = useSession();
   const prefs = usePrefs();
   const router = useRouter();
@@ -53,6 +53,9 @@ export function MyView({ industries }: { industries: Industry[] }) {
           <li>기간: 2025년 1월 – 2026년 12월</li>
           <li>사건 요약과 기사 요약은 AI가 근거 기사로 만든 초안이에요. 문장 끝 번호로 근거 기사를 확인할 수 있어요.</li>
           <li>관심 산업과 보관함은 이 기기에 저장돼요.</li>
+          {analytics && (
+            <li>이용 통계를 위해 Google 애널리틱스를 사용해요. 검색어·메모·기사 내용은 보내지 않아요.</li>
+          )}
         </ul>
       </section>
 

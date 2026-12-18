@@ -2,29 +2,31 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Bookmark, ChartNoAxesGantt, Newspaper, User, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type TabId = "articles" | "flow" | "library" | "my";
 
-const TABS: { id: TabId; label: string; href: string }[] = [
-  { id: "articles", label: "전체 기사", href: "/articles" },
-  { id: "flow", label: "산업 흐름", href: "/" },
-  { id: "library", label: "보관함", href: "/library" },
-  { id: "my", label: "마이", href: "/my" },
+const TABS: { id: TabId; label: string; href: string; icon: LucideIcon }[] = [
+  { id: "articles", label: "전체 기사", href: "/articles", icon: Newspaper },
+  { id: "flow", label: "산업 흐름", href: "/timeline", icon: ChartNoAxesGantt },
+  { id: "library", label: "보관함", href: "/library", icon: Bookmark },
+  { id: "my", label: "마이", href: "/my", icon: User },
 ];
 
-/** 지금 화면이 어느 탭에 속하는지. 기사·검색은 '전체 기사', 홈·월별 흐름·사건은 '산업 흐름' */
+/** 지금 화면이 어느 탭에 속하는지. 홈·기사·검색은 '전체 기사'(v1.7 §07), 월별 흐름·사건은 '산업 흐름' */
 export function activeTab(pathname: string): TabId | null {
-  if (pathname.startsWith("/onboarding") || pathname.startsWith("/login")) return null;
-  if (pathname.startsWith("/articles") || pathname.startsWith("/search")) return "articles";
+  if (pathname === "/" || pathname.startsWith("/onboarding") || pathname.startsWith("/login")) return null;
+  if (pathname.startsWith("/home") || pathname.startsWith("/articles") || pathname.startsWith("/search")) return "articles";
   if (pathname.startsWith("/library")) return "library";
   if (pathname.startsWith("/my")) return "my";
   return "flow";
 }
 
 /**
- * 하단 탭 바. 390px 화면 폭에 맞춰 아래에 고정한다.
- * 선택한 탭은 위쪽 막대와 굵은 글자로 표시한다 (색만으로 구분하지 않는다).
+ * 하단바 (v1.7 §06): 300×56, 반경 8, 반투명 페이퍼 글래스. 화면 가운데, 하단에서 20px 위에 띄운다.
+ * 아이콘 셀 24×36 = 상단 표식 24×4 + 간격 8 + 아이콘 24. 셀 사이 40px, 좌우 패딩 32px.
+ * 선택 항목은 코발트 표식 + 코발트 아이콘, 나머지는 회색 아이콘. 레이블은 화면 낭독기용으로 둔다.
  */
 export function BottomTabBar() {
   const pathname = usePathname();
@@ -32,27 +34,26 @@ export function BottomTabBar() {
   if (!active) return null;
   return (
     <>
-      {/* 고정된 탭 바에 마지막 내용이 가리지 않게 자리를 비운다 */}
-      <div aria-hidden className="h-16 shrink-0" />
+      {/* 떠 있는 하단바(56 + 아래 20)에 마지막 내용이 가리지 않게 자리를 비운다 */}
+      <div aria-hidden className="h-[100px] shrink-0" />
       <nav
         aria-label="주요 메뉴"
-        className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[390px] border-t border-neutral-300 bg-paper pb-[env(safe-area-inset-bottom)]"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center pb-[calc(20px+env(safe-area-inset-bottom))]"
       >
-        <ul className="grid h-16 grid-cols-4">
+        <ul className="glass-bar pointer-events-auto flex h-14 w-[300px] items-center justify-between rounded-md px-8">
           {TABS.map((t) => {
             const on = t.id === active;
+            const Icon = t.icon;
             return (
-              <li key={t.id} className="relative">
-                {on && <span aria-hidden className="absolute inset-x-3 top-0 h-[3px] rounded-b bg-ink" />}
+              <li key={t.id}>
                 <Link
                   href={t.href}
                   aria-current={on ? "page" : undefined}
-                  className={cn(
-                    "flex h-full items-center justify-center t-label-md active:bg-neutral-200",
-                    on ? "font-bold text-ink" : "text-ink-2",
-                  )}
+                  aria-label={t.label}
+                  className="touch-48 flex h-9 w-6 flex-col items-center gap-2"
                 >
-                  {t.label}
+                  <span aria-hidden className={cn("block h-1 w-6", on ? "bg-link" : "bg-transparent")} />
+                  <Icon aria-hidden size={24} strokeWidth={2} className={on ? "text-link" : "text-neutral-500"} />
                 </Link>
               </li>
             );

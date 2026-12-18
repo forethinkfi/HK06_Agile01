@@ -64,6 +64,7 @@ function LibraryBody({
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
+  const [sortOrder, setSortOrder] = useState("newest");
   const [sheet, setSheet] = useState<null | "create" | "rename" | "delete">(null);
   const [folderName, setFolderName] = useState("");
 
@@ -71,18 +72,17 @@ function LibraryBody({
   const q = normalizeQuery(query);
   const shown = scraps
     .filter((s) => (filter === "all" ? true : filter === "none" ? s.folderId === null : s.folderId === filter))
-    .filter((s) => !q || [s.title, s.body, s.meta, s.memo].join(" ").toLowerCase().includes(q));
+    .filter((s) => !q || [s.title, s.body, s.meta, s.memo].join(" ").toLowerCase().includes(q))
+    .sort((a, b) => sortOrder === "newest" ? b.savedAt.localeCompare(a.savedAt) : a.savedAt.localeCompare(b.savedAt));
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-paper/95 px-2 backdrop-blur">
-        <Link href="/" className="flex h-12 items-center rounded-md px-3 t-heading-xs active:bg-neutral-200">
-          ‹ 보관함
-        </Link>
+      <header className="app-header">
+        <h1 className="t-heading-md">보관함</h1>
       </header>
-      <main className="flex flex-1 flex-col gap-4 px-5 pb-12">
-        <label className="search-field flex h-[52px] items-center gap-2 rounded-md border border-line bg-surface px-4 shadow-default">
-          <Search aria-hidden size={20} className="text-ink-3" />
+      <main className="flex flex-1 flex-col gap-4 px-5 pt-6 pb-12">
+        <label className="search-field flex h-[52px] items-center gap-2 rounded-md bg-surface px-4 shadow-default">
+          <Search aria-hidden size={24} className="shrink-0 text-ink" />
           <span className="sr-only">보관함 검색</span>
           <input
             type="search"
@@ -94,14 +94,14 @@ function LibraryBody({
         </label>
 
         <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="폴더">
-          <Chip selected={filter === "all"} onClick={() => setFilter("all")} className="h-11 shrink-0">
+          <Chip selected={filter === "all"} onClick={() => setFilter("all")} on="paper" className="shrink-0">
             전체 {scraps.length}
           </Chip>
-          <Chip selected={filter === "none"} onClick={() => setFilter("none")} className="h-11 shrink-0">
+          <Chip selected={filter === "none"} onClick={() => setFilter("none")} on="paper" className="shrink-0">
             폴더 없음
           </Chip>
           {folders.map((f) => (
-            <Chip key={f.id} selected={filter === f.id} onClick={() => setFilter(f.id)} className="h-11 shrink-0">
+            <Chip key={f.id} selected={filter === f.id} onClick={() => setFilter(f.id)} on="paper" className="shrink-0">
               {f.name} {scraps.filter((s) => s.folderId === f.id).length}
             </Chip>
           ))}
@@ -135,6 +135,19 @@ function LibraryBody({
           </div>
         )}
 
+        {shown.length > 0 && (
+          <label className="flex items-center justify-end gap-2 t-label-sm text-ink-2">
+            저장일 기준
+            <select
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+              className="h-11 rounded-md bg-surface px-2 t-label-md text-ink"
+            >
+              <option value="newest">최신순</option>
+              <option value="oldest">오래된순</option>
+            </select>
+          </label>
+        )}
         {scraps.length === 0 ? (
           <Notice>아직 담은 스크랩이 없어요. 사건·요약 문단·타임라인 단계·기사 카드의 북마크를 눌러 담아 보세요.</Notice>
         ) : shown.length === 0 ? (
@@ -176,7 +189,7 @@ function LibraryBody({
             maxLength={30}
             onChange={(e) => setFolderName(e.target.value)}
             placeholder="예: 삼성 면접 준비"
-            className="h-[52px] rounded-md border border-line bg-surface px-4 t-body-md outline-none"
+            className="h-[52px] rounded-md bg-surface px-4 t-body-md outline-none"
           />
           <Button type="submit" disabled={!folderName.trim()}>
             저장
@@ -283,7 +296,7 @@ function ScrapCard({
           onChange={(e) => setMemoText(e.target.value)}
           onBlur={() => memo !== scrap.memo && setMemo(scrap.id, memo)}
           placeholder="면접·자소서에 쓸 포인트를 적어 두세요"
-          className="rounded-md border border-line bg-surface p-3 t-body-sm outline-none"
+          className="rounded-md bg-surface p-3 t-body-sm outline-none"
         />
       </label>
 
@@ -293,7 +306,7 @@ function ScrapCard({
           <select
             value={scrap.folderId ?? ""}
             onChange={(e) => moveScrap(scrap.id, e.target.value || null)}
-            className="h-12 rounded-md border border-line bg-surface px-2 t-label-md text-ink"
+            className="h-12 rounded-md bg-surface px-2 t-label-md text-ink"
           >
             <option value="">폴더 없음</option>
             {folders.map((f) => (

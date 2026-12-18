@@ -23,7 +23,7 @@ export function EventTabs({
   ];
   return (
     <>
-      <div role="tablist" aria-label="사건 보기 방식" className="sticky top-14 z-10 grid grid-cols-2 bg-paper">
+      <div role="tablist" aria-label="사건 보기 방식" className="sticky top-[78px] z-10 grid grid-cols-2 bg-paper px-5">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -34,7 +34,8 @@ export function EventTabs({
             aria-controls={`panel-${t.id}`}
             onClick={() => setTab(t.id)}
             className={cn(
-              "h-12 border-b-2 t-label-md",
+              /* v1.7 탭: 레이블 heading/section, 밑줄 4px(action/selected), 레이블과 밑줄 사이 8px */
+              "h-12 border-b-4 pt-2 pb-2 t-heading-section",
               tab === t.id ? "border-action text-ink" : "border-transparent text-ink-3",
             )}
           >

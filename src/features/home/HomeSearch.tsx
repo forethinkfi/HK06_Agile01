@@ -21,13 +21,16 @@ export function HomeSearch({
   industryId,
   industryName,
   children,
-  returnPath = "/",
+  returnPath = "/home",
+  leading,
 }: {
   industryId: string | null;
   industryName: string;
   children: ReactNode;
   /** 결과 기사를 열었다가 돌아올 화면 */
   returnPath?: string;
+  /** 검색창 위에 같은 그룹(간격 12px)으로 둘 요소. 예: 산업 드롭다운 */
+  leading?: ReactNode;
 }) {
   const [q, setQ] = useState("");
   const [period, setPeriod] = useState<MonthSelection>(EMPTY);
@@ -86,9 +89,9 @@ export function HomeSearch({
 
   return (
     <>
-      <form onSubmit={onSubmit} role="search" className="flex flex-col gap-2">
-        <div className="search-field flex h-[52px] items-center gap-2 rounded-md border border-line bg-surface pl-4 shadow-default">
-          <Search aria-hidden size={20} className="shrink-0 text-ink-3" />
+      <form onSubmit={onSubmit} role="search" className="flex flex-col gap-3">
+        {leading}
+        <div className="search-field flex h-[52px] items-center gap-3 rounded-md bg-surface pl-4 shadow-default">
           <label className="sr-only" htmlFor="home-q">
             키워드 검색
           </label>
@@ -98,11 +101,11 @@ export function HomeSearch({
             value={q}
             maxLength={50}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="키워드로 기사 찾기 (예: 삼성)"
-            className="h-full min-w-0 flex-1 bg-transparent t-body-md outline-none placeholder:text-ink-3"
+            placeholder={`${industryName} 안에서 키워드 검색`}
+            className="h-full min-w-0 flex-1 bg-transparent t-body-md outline-none placeholder:text-ink-2"
           />
-          <button type="submit" className="h-full shrink-0 rounded-r-md px-4 t-label-md text-link active:bg-neutral-200">
-            검색
+          <button type="submit" aria-label="검색" className="flex h-full w-14 shrink-0 items-center justify-center rounded-r-md text-ink active:text-action-pressed">
+            <Search aria-hidden size={24} />
           </button>
         </div>
         <MonthPicker
@@ -143,7 +146,7 @@ export function HomeSearch({
           ) : (
             results && (
               <>
-                <ul className="flex flex-col gap-px">
+                <ul className="flex flex-col gap-3">
                   {results.slice(0, shown).map((a) => (
                     <li key={a.id}>
                       <ArticleCard article={a} from={returnPath} />

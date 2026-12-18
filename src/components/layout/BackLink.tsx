@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { readFlowPosition } from "@/store/flowPosition";
 
 /**
@@ -24,10 +24,10 @@ export function BackLink({ href, label, toFlow = false }: { href: string; label:
           router.push(saved);
         }
       }}
-      className="flex h-12 items-center gap-0.5 rounded-md pr-3 pl-1 t-label-lg active:bg-neutral-200"
+      className="touch-48 flex h-8 min-w-0 items-center gap-2 t-heading-md active:text-action-pressed"
     >
-      <ChevronLeft aria-hidden size={24} />
-      {label}
+      <ArrowLeft aria-hidden size={24} className="shrink-0" />
+      <span className="truncate">{label}</span>
     </Link>
   );
 }

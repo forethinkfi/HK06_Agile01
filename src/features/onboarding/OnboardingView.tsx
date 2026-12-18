@@ -42,14 +42,17 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
     // 흐름 데이터가 있는 산업을 먼저 보여준다
     const first =
       subs.find((s) => industries.find((i) => i.id === s.industryId)?.hasFlow)?.industryId ?? subs[0]?.industryId ?? null;
-    savePrefs({ subscriptions: subs, currentIndustry: stillCurrent ? prefs.currentIndustry : first });
-    router.push("/");
+    const current = stillCurrent ? prefs.currentIndustry : first;
+    savePrefs({ subscriptions: subs, currentIndustry: current });
+    // 저장 후 첫 화면은 '산업 흐름'(월별 주요 사건). 흐름이 없는 산업이면 기본(반도체)으로 연다
+    const flowIndustry = industries.find((i) => i.id === current)?.hasFlow ? current : null;
+    router.push(flowIndustry ? `/timeline?industry=${encodeURIComponent(flowIndustry)}` : "/timeline");
   }
 
   return (
     <>
-      <TopBar back={{ href: "/", label: "홈" }} />
-      <main className="flex flex-1 flex-col px-5 pb-8">
+      <TopBar back={{ href: "/home", label: "홈" }} />
+      <main className="flex flex-1 flex-col px-5 pt-4 pb-8">
         <h1 className="mt-2 t-heading-sm">관심 산업을 골라주세요</h1>
         <p className="mt-1 t-body-sm text-ink-2">
           {guest
@@ -57,8 +60,8 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
             : "고른 산업의 흐름을 먼저 보여드려요."}
         </p>
 
-        <label className="mt-5 flex h-[52px] items-center gap-2 rounded-md border border-line bg-surface px-4 shadow-default">
-          <Search aria-hidden size={20} className="text-ink-3" />
+        <label className="mt-5 flex h-[52px] items-center gap-2 rounded-md bg-surface px-4 shadow-default">
+          <Search aria-hidden size={24} className="shrink-0 text-ink" />
           <span className="sr-only">산업 검색</span>
           <input
             value={query}
@@ -72,7 +75,7 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
         {shown.length === 0 ? (
           <p className="t-body-sm text-ink-2">‘{q}’에 맞는 산업이 없어요.</p>
         ) : (
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 bg-surface px-3 pt-3 pb-4 shadow-default">
             {shown.map((i) => (
               <Chip key={i.id} selected={selected(i.id)} onClick={() => toggle(i.id)}>
                 {i.name}
@@ -90,7 +93,7 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
                 return (
                   <li
                     key={s.industryId}
-                    className="flex h-[52px] items-center justify-between rounded-md border border-line bg-surface pr-1 pl-4"
+                    className="flex h-[52px] items-center justify-between rounded-md bg-surface pr-1 pl-4"
                   >
                     <span className="t-label-lg">
                       {name} · 알림 {s.notifyEnabled ? "켬" : "끔"}
@@ -122,7 +125,7 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
             className="w-full"
             onClick={() => {
               savePrefs({ ...readPrefs(), currentIndustry: null });
-              router.push("/");
+              router.push("/timeline");
             }}
           >
             건너뛰기

@@ -28,12 +28,15 @@ export function MonthPicker({
   onApply,
   placeholder = "기간 선택 (연도·월)",
   invalid = false,
+  variant = "field",
 }: {
   value: MonthSelection;
   onApply: (next: MonthSelection) => void;
   placeholder?: string;
   /** 필수인데 비어 있을 때 강조 */
   invalid?: boolean;
+  /** field: 353×52 드롭다운 / text: 소제목 오른쪽의 '기간 선택 ⌄' 글자 버튼 */
+  variant?: "field" | "text";
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<MonthSelection>(value);
@@ -58,7 +61,7 @@ export function MonthPicker({
   const label = selectionLabel(value);
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className={variant === "text" ? "shrink-0" : "relative"}>
       <button
         type="button"
         aria-haspopup="dialog"
@@ -68,13 +71,19 @@ export function MonthPicker({
           setDraft(value);
           setOpen((o) => !o);
         }}
-        className={cn(
-          "flex h-[52px] w-full items-center justify-between gap-2 rounded-md border bg-surface px-4 shadow-default",
-          invalid ? "border-action" : "border-line",
-        )}
+        className={
+          variant === "text"
+            ? "touch-48 flex h-[26px] max-w-[160px] items-center gap-1 t-label-md text-ink-2 active:text-ink"
+            : cn(
+                "flex h-[52px] w-full items-center justify-between gap-3 rounded-md bg-surface px-4 shadow-default",
+                invalid && "ring-2 ring-inset ring-action",
+              )
+        }
       >
-        <span className={cn("truncate t-label-md", label ? "text-ink" : "text-ink-3")}>{label || placeholder}</span>
-        <ChevronDown aria-hidden size={20} className={cn("shrink-0 text-ink-2 transition-transform", open && "rotate-180")} />
+        <span className={cn("truncate", variant === "text" ? "" : cn("t-label-lg", label ? "text-ink" : "text-ink-3"))}>
+          {variant === "text" ? label || "기간 선택" : label || placeholder}
+        </span>
+        <ChevronDown aria-hidden size={20} className={cn("shrink-0 transition-transform", variant === "field" && "text-ink", open && "rotate-180")} />
       </button>
 
       {open && (
@@ -82,7 +91,10 @@ export function MonthPicker({
           id={panelId}
           role="dialog"
           aria-label="기간 선택"
-          className="absolute inset-x-0 top-full z-30 mt-2 rounded-lg bg-surface p-4 shadow-[0_8px_24px_rgba(41,45,50,0.12)]"
+          className={cn(
+            "absolute z-30 mt-2 rounded-lg bg-surface p-4 shadow-[0_8px_24px_rgba(41,45,50,0.12)]",
+            "inset-x-0 top-full",
+          )}
         >
           <div className="mb-3 flex items-center justify-between">
             <h2 className="t-heading-section">보고 싶은 기간을 선택하세요</h2>

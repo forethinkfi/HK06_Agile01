@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bookmark, ChevronDown, ChevronRight, SlidersHorizontal } from "lucide-react";
-import { AiBadge, ButtonLink, Notice, SectionTitle } from "@/components/ui";
+import { CalendarSearch, ChevronRight } from "lucide-react";
+import { AiBadge, Divider, Dropdown, Notice, SectionTitle, sectionActionClass } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { HomeSearch } from "./HomeSearch";
+import { ScreenView, TrackedLink } from "@/components/analytics/Analytics";
 import { ArticleCard } from "@/components/ArticleCard";
 import { cn } from "@/lib/utils";
 import { formatDate, yearMonthLabel } from "@/lib/flow";
@@ -42,10 +43,22 @@ export function HomeView({ data }: { data: HomeData }) {
 
   return (
     <>
-      <HomeHeader industries={data.industries} current={current} subscribed={subscribed} />
-      <main className="flex flex-1 flex-col gap-8 px-5 pt-2 pb-12">
+      <ScreenView type="home" industryId={current?.id} />
+      <header className="app-header">
+        <h1 className="t-heading-md">{current ? `${current.name} 주요 흐름` : "산업별 최근 주요 뉴스"}</h1>
+        <Link href="/onboarding" className="touch-48 shrink-0 t-label-md text-link active:opacity-70">
+          관심 설정
+        </Link>
+      </header>
+      {/* 헤더 아래 첫 요소까지 24px (셸 간격 12 + 본문 상단 12), 본문 구역 사이 32px */}
+      <main className="flex flex-1 flex-col gap-8 px-5 pt-6">
         {/* 검색 결과는 다른 화면으로 넘어가지 않고 이 자리에 보여준다 */}
-        <HomeSearch key={current?.id ?? "all"} industryId={current?.id ?? null} industryName={current?.name ?? "전체 산업"}>
+        <HomeSearch
+          key={current?.id ?? "all"}
+          industryId={current?.id ?? null}
+          industryName={current?.name ?? "전체 산업"}
+          leading={<IndustryDropdown industries={data.industries} current={current} subscribed={subscribed} />}
+        >
           {current ? <IndustryHome industry={current} data={data} /> : <AllIndustriesHome data={data} />}
         </HomeSearch>
       </main>
@@ -53,7 +66,8 @@ export function HomeView({ data }: { data: HomeData }) {
   );
 }
 
-function HomeHeader({
+/** 산업 선택 드롭다운 (353×52). 누르면 바텀시트에서 산업을 바꾼다 */
+function IndustryDropdown({
   industries,
   current,
   subscribed,
@@ -65,26 +79,8 @@ function HomeHeader({
   const [open, setOpen] = useState(false);
   const options = [...industries].sort((a, b) => Number(subscribed.has(b.id)) - Number(subscribed.has(a.id)));
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-paper/95 px-2 backdrop-blur">
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="flex h-12 items-center gap-1 rounded-md px-3 t-heading-xs active:bg-neutral-200"
-        aria-haspopup="dialog"
-      >
-        {current?.name ?? "전체 산업"}
-        <ChevronDown aria-hidden size={20} />
-        <span className="sr-only">산업 바꾸기</span>
-      </button>
-      <nav className="flex items-center" aria-label="바로가기">
-        <Link href="/onboarding" className="flex size-12 items-center justify-center rounded-md active:bg-neutral-200" aria-label="관심 설정">
-          <SlidersHorizontal aria-hidden size={20} />
-        </Link>
-        <Link href="/library" className="flex size-12 items-center justify-center rounded-md active:bg-neutral-200" aria-label="보관함">
-          <Bookmark aria-hidden size={20} />
-        </Link>
-      </nav>
-
+    <>
+      <Dropdown label="산업 선택" value={current?.name ?? "전체 산업"} onClick={() => setOpen(true)} />
       <BottomSheet open={open} onClose={() => setOpen(false)} title="산업 바꾸기">
         <ul className="flex flex-col">
           {[{ id: null, name: "전체 산업" } as const, ...options].map((o) => {
@@ -114,7 +110,7 @@ function HomeHeader({
           })}
         </ul>
       </BottomSheet>
-    </header>
+    </>
   );
 }
 
@@ -130,7 +126,7 @@ function IndustryHome({ industry, data }: { industry: Industry; data: HomeData }
       <>
         <Notice>{industry.name} 산업의 월별 흐름은 아직 준비 중이에요.</Notice>
         {news.length > 0 && (
-          <section className="flex flex-col gap-3">
+          <section className="flex flex-col gap-4">
             <SectionTitle>{industry.name} 최근 주요 뉴스</SectionTitle>
             <NewsList articles={news} />
           </section>
@@ -142,57 +138,64 @@ function IndustryHome({ industry, data }: { industry: Industry; data: HomeData }
   return (
     <>
       {highlights.length > 0 && (
-        <section className="flex flex-col gap-3" aria-labelledby="highlights-title">
-          <SectionTitle aside={highlights.some((h) => h.aiSummary) ? <AiBadge /> : undefined}>
-            <span id="highlights-title">가장 큰 변화</span>
+        <section className="flex flex-col gap-4" aria-labelledby="highlights-title">
+          <SectionTitle id="highlights-title" aside={highlights.some((h) => h.aiSummary) ? <AiBadge /> : undefined}>
+            가장 큰 변화
           </SectionTitle>
-          <ol className="flex flex-col gap-2">
+          <ol className="flex flex-col gap-3">
             {highlights.map((h) => (
-              <li key={h.eventId} className="flex items-stretch rounded-md bg-surface shadow-default">
-                <Link href={`/events/${h.eventId}`} className="flex min-w-0 flex-1 gap-3 py-4 pl-4 active:opacity-70">
-                  <span className="mt-0.5 h-6 shrink-0 self-start rounded-sm bg-highlight px-1.5 t-label-sm leading-6 text-ink">{h.date}</span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="t-label-lg">{h.title}</span>
-                    <span className="t-body-sm text-ink-2">{h.summary}</span>
+              <li key={h.eventId} className="flex items-stretch bg-surface shadow-default">
+                <TrackedLink
+                  href={`/events/${h.eventId}`}
+                  select={{ kind: "event", id: h.eventId, origin: "highlights" }}
+                  className="flex min-w-0 flex-1 flex-col gap-2 py-4 pl-4 active:opacity-70"
+                >
+                  <span className="t-meta text-ink-3">{h.date}</span>
+                  <span className="t-heading-xs">
+                    <span className="hl-underline">{h.title}</span>
                   </span>
-                </Link>
-                <Link
+                  <span className="t-body-sm text-ink-2">{h.summary}</span>
+                </TrackedLink>
+                <TrackedLink
                   href={`/events/${h.eventId}?tab=month`}
-                  className="flex shrink-0 items-center px-3 t-label-md text-link active:bg-neutral-200"
+                  select={{ kind: "event", id: h.eventId, origin: "highlights" }}
+                  className="flex shrink-0 items-center gap-0.5 px-3 t-label-md text-link active:opacity-70"
                   aria-label={`${h.title} 기사 보기`}
                 >
                   기사 <ChevronRight aria-hidden size={16} />
-                </Link>
+                </TrackedLink>
               </li>
             ))}
           </ol>
         </section>
       )}
 
-      <section className="flex flex-col gap-3 rounded-lg bg-inverse p-5 text-white">
-        <h2 className="t-heading-section">월별 주요 사건</h2>
-        <p className="t-body-sm text-white/80">
-          {yearMonthLabel(flow.first)}부터 {yearMonthLabel(flow.last)}까지 {industry.name} 산업의 큰 사건 {flow.count}개를
-          달별로 모았어요. 사건을 누르면 사건 흐름과 근거 기사를 볼 수 있어요.
-        </p>
-        <ButtonLink
-          href={`/timeline?industry=${industry.id}`}
-          variant="secondary"
-          className="mt-1"
+      <section className="flex flex-col gap-4" aria-labelledby="monthly-title">
+        <SectionTitle
+          id="monthly-title"
+          aside={
+            <Link href={`/timeline?industry=${industry.id}`} className={sectionActionClass}>
+              월별 흐름 <CalendarSearch aria-hidden size={24} />
+            </Link>
+          }
         >
-          월별 주요 사건 보기 <ChevronRight aria-hidden size={20} />
-        </ButtonLink>
+          월별 주요 사건
+        </SectionTitle>
+        {/* 소제목 슬롯 · 배경 O: 흰 표면, 반경 8, 패딩 16 */}
+        <p className="rounded-md bg-surface p-4 t-body-sm text-ink-2">
+          {yearMonthLabel(flow.first)}부터 {yearMonthLabel(flow.last)}까지 {industry.name} 산업의 큰 사건{" "}
+          <span className="t-label-md text-link">{flow.count}개</span>를 달별로 모았어요. 사건을 누르면 사건 흐름과 근거
+          기사를 볼 수 있어요.
+        </p>
       </section>
 
       {latest.length > 0 && (
-        <section className="flex flex-col gap-3" aria-labelledby="latest-title">
-          <SectionTitle>
-            <span id="latest-title">{industry.name} 최신 뉴스</span>
-          </SectionTitle>
-          <ul className="flex flex-col gap-px">
+        <section className="flex flex-col gap-4" aria-labelledby="latest-title">
+          <SectionTitle id="latest-title">{industry.name} 최신 뉴스</SectionTitle>
+          <ul className="flex flex-col gap-3">
             {latest.map((a) => (
               <li key={a.id}>
-                <ArticleCard article={a} from="/" showLabel={false} />
+                <ArticleCard article={a} from="/home" showLabel={false} />
               </li>
             ))}
           </ul>
@@ -202,53 +205,48 @@ function IndustryHome({ industry, data }: { industry: Industry; data: HomeData }
   );
 }
 
-/** 03-0 홈 · 전체 산업 (관심 산업 없음) */
+/**
+ * 03-0 홈 · 전체 산업 (v1.7 §07): 산업마다 소제목 슬롯(배경 X).
+ * 코발트 표식 + 산업명, 흐름이 있는 산업은 오른쪽에 '월별 흐름' + calendar-search.
+ * 흐름이 없는 산업 구역 앞에는 1px 내용 구분선을 둔다.
+ */
 function AllIndustriesHome({ data }: { data: HomeData }) {
+  const groups = data.recentNews.filter((n) => n.articles.length > 0);
+  const firstNoFlow = groups.findIndex((g) => !g.industry.hasFlow);
   return (
     <>
-      <section className="flex flex-col gap-3 rounded-lg bg-highlight-soft p-5">
-        <p className="t-body-md">관심 산업을 고르면 산업별 흐름과 새 사건 알림을 받을 수 있어요.</p>
-        <ButtonLink href="/onboarding" size="md" className="self-start">
-          관심 산업 고르기 <ChevronRight aria-hidden size={18} />
-        </ButtonLink>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <SectionTitle>산업별 최근 주요 뉴스</SectionTitle>
-        <p className="-mt-2 t-body-sm text-ink-2">여러 산업의 최근 기사를 모았어요.</p>
-        {data.recentNews
-          .filter((n) => n.articles.length > 0)
-          .map(({ industry, articles }) => (
-            <div key={industry.id} className="flex flex-col gap-2">
-              <div className="flex h-12 items-center justify-between">
-                <h3 className="t-label-lg">{industry.name}</h3>
-                {industry.hasFlow && (
-                  <button
-                    type="button"
-                    onClick={() => setCurrentIndustry(industry.id)}
-                    className="flex h-12 items-center t-label-md text-link"
-                  >
-                    월별 흐름 보기 <ChevronRight aria-hidden size={16} />
-                  </button>
-                )}
-              </div>
-              <NewsList articles={articles} />
-            </div>
-          ))}
-      </section>
+      {groups.map(({ industry, articles }, i) => (
+        <section key={industry.id} className="flex flex-col gap-4" aria-labelledby={`industry-${industry.id}`}>
+          {i === firstNoFlow && i > 0 && <Divider className="-mt-4 mb-4" />}
+          <SectionTitle
+            id={`industry-${industry.id}`}
+            aside={
+              industry.hasFlow ? (
+                <button type="button" onClick={() => setCurrentIndustry(industry.id)} className={sectionActionClass}>
+                  월별 흐름 <CalendarSearch aria-hidden size={24} />
+                </button>
+              ) : undefined
+            }
+          >
+            {industry.name}
+          </SectionTitle>
+          <NewsList articles={articles} />
+        </section>
+      ))}
     </>
   );
 }
 
+/** 산업별 뉴스 카드: 흰 직각, 패딩 16, 제목과 메타 사이 8, 메타는 오른쪽 정렬 '매체명 · 발행일' */
 function NewsList({ articles }: { articles: Article[] }) {
   return (
-    <ul className="flex flex-col gap-px">
+    <ul className="flex flex-col gap-3">
       {articles.map((a) => (
         <li key={a.id}>
-          <Link href={`/articles/${a.id}`} className="flex flex-col gap-1 bg-surface p-4 active:opacity-70">
-            <span className="t-label-md">{a.title}</span>
-            <span className="t-meta text-ink-3">
-              {a.publisher} · {formatDate(a.publishedAt)} · {a.url ? "원문 ↗" : "원문 링크 준비 중"}
+          <Link href={`/articles/${a.id}`} className="flex flex-col gap-2 bg-surface p-4 shadow-default active:opacity-70">
+            <span className="t-heading-xs">{a.title}</span>
+            <span className="text-right t-meta text-ink-3">
+              {a.publisher} · {formatDate(a.publishedAt)}
             </span>
           </Link>
         </li>
