@@ -6,6 +6,7 @@ import type {
   Article,
   EventArticleLink,
   IssueEvent,
+  TimelineEntry,
   TimelineEventItem,
   TimelineMonth,
 } from "../types/domain.ts";
@@ -32,6 +33,54 @@ export function periodMonths(start = PERIOD_START, end = PERIOD_END): string[] {
       y += 1;
     }
   }
+}
+
+/** 서비스 기간에 들어 있는 연도 (YYYY) */
+export const PERIOD_YEARS = Array.from(
+  { length: Number(PERIOD_END.slice(0, 4)) - Number(PERIOD_START.slice(0, 4)) + 1 },
+  (_, i) => String(Number(PERIOD_START.slice(0, 4)) + i),
+);
+
+export interface MonthSelectionResult {
+  /** 고른 연도 (여러 개) */
+  years: string[];
+  /** 고른 달 MM (여러 개). 비어 있으면 고른 연도의 전체 달 */
+  months: string[];
+  /** 실제로 보여줄 달 YYYY-MM 목록 */
+  list: string[];
+}
+
+/**
+ * 주소의 year·m 을 고른 달 목록으로.
+ * 예: year=2025,2026&m=01,03 → 두 해의 1월·3월 4개. m 이 없으면 고른 해 전체.
+ * year 가 없거나 모두 잘못되면 null(기간 제한 없음). 서비스 기간 밖 달은 뺀다.
+ */
+export function parseMonthSelection(year?: string | null, m?: string | null): MonthSelectionResult | null {
+  const years = (year ?? "")
+    .split(",")
+    .map((y) => y.trim())
+    .filter((y, i, a) => /^\d{4}$/.test(y) && PERIOD_YEARS.includes(y) && a.indexOf(y) === i)
+    .sort();
+  if (years.length === 0) return null;
+  const months = (m ?? "")
+    .split(",")
+    .map((x) => x.trim().padStart(2, "0"))
+    .filter((x, i, a) => /^(0[1-9]|1[0-2])$/.test(x) && a.indexOf(x) === i)
+    .sort();
+  const all = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
+  const list = years
+    .flatMap((y) => (months.length ? months : all).map((x) => `${y}-${x}`))
+    .filter((ym) => ym >= PERIOD_START && ym <= PERIOD_END);
+  if (list.length === 0) return null;
+  return { years, months, list };
+}
+
+/** 고른 기간을 글로: "2025년, 2026년 · 1월, 3월" / "2026년 전체" */
+export function selectionText(years: string[], months: string[]): string {
+  if (years.length === 0) return "";
+  const y = [...years].sort().map((x) => `${x}년`).join(", ");
+  if (months.length === 0) return `${y} 전체`;
+  return `${y} · ${[...months].sort().map((x) => `${Number(x)}월`).join(", ")}`;
 }
 
 /** 기간 선택값 정리: 서비스 기간 안으로 맞추고, 시작이 끝보다 늦으면 바꾼다 */
@@ -64,7 +113,7 @@ export function inRange(month: string, from?: string | null, to?: string | null)
  */
 export function groupByMonth(
   events: IssueEvent[],
-  opts: { from?: string | null; to?: string | null; perMonth?: number } = {},
+  opts: { from?: string | null; to?: string | null; perMonth?: number; months?: string[] | null } = {},
 ): TimelineMonth[] {
   const perMonth = opts.perMonth ?? EVENTS_PER_MONTH;
   // 기간을 고르지 않아도 서비스 기간(2025.01–2026.12) 안의 사건만
@@ -75,6 +124,7 @@ export function groupByMonth(
     if (e.status === "withdrawn") continue;
     const m = eventMonth(e);
     if (!inRange(m, from, to)) continue;
+    if (opts.months && !opts.months.includes(m)) continue;
     const list = byMonth.get(m) ?? [];
     list.push(e);
     byMonth.set(m, list);
@@ -94,6 +144,8 @@ export function groupByMonth(
 }
 
 export function toTimelineItem(e: IssueEvent): TimelineEventItem {
+  // 흐름 묶음은 사건에 연관 흐름이 하나만 있을 때만 쓴다 (여러 갈래로 나뉜 사건은 묶지 않는다)
+  const flow = e.relatedGroups?.length === 1 ? e.relatedGroups[0] : null;
   return {
     id: e.id,
     title: e.title,
@@ -102,7 +154,36 @@ export function toTimelineItem(e: IssueEvent): TimelineEventItem {
     reportedAt: e.reportedAt,
     displayOrder: e.displayOrder,
     articleCount: e.articles.length,
+    flowTitle: flow?.title ?? null,
+    flowArticleCount: flow ? new Set(flow.articleIds).size : 0,
   };
+}
+
+/**
+ * 같은 달 안에서 같은 연관 흐름에 속한 사건 여러 개를 한 묶음으로 합친다.
+ * 묶음은 그 흐름의 첫 사건 자리에 놓이고, 흐름이 없거나 혼자인 사건은 그대로 둔다.
+ */
+export function groupFlows(items: TimelineEventItem[]): TimelineEntry[] {
+  const count = new Map<string, number>();
+  for (const e of items) if (e.flowTitle) count.set(e.flowTitle, (count.get(e.flowTitle) ?? 0) + 1);
+  const out: TimelineEntry[] = [];
+  const placed = new Map<string, Extract<TimelineEntry, { kind: "flow" }>>();
+  for (const e of items) {
+    if (!e.flowTitle || (count.get(e.flowTitle) ?? 0) < 2) {
+      out.push({ kind: "event", event: e });
+      continue;
+    }
+    const g = placed.get(e.flowTitle);
+    if (g) {
+      g.events.push(e);
+      g.articleCount = Math.max(g.articleCount, e.flowArticleCount);
+    } else {
+      const entry = { kind: "flow" as const, title: e.flowTitle, events: [e], articleCount: e.flowArticleCount };
+      placed.set(e.flowTitle, entry);
+      out.push(entry);
+    }
+  }
+  return out;
 }
 
 /** 사건 기사의 근거 번호 (1부터). 사건 기사 목록 순서가 곧 번호 */
@@ -141,18 +222,19 @@ export function normalizeQuery(q: string): string {
  * 키워드 검색 (PRD FR-10).
  * 기사 제목·요약(사실·맥락·영향)과, 기사가 연결된 사건명에서 찾는다.
  * 기본 범위는 선택한 산업, industryId 가 null 이면 전체 산업.
- * 결과는 사건의 직접 근거 기사 먼저, 같으면 최신 순.
+ * 결과 순서: ① 기사 제목에 키워드가 있는 기사 ② 연결된 사건명에 있는 기사 ③ 요약(사실·맥락·영향)에만 있는 기사.
+ * 같은 묶음 안에서는 사건의 직접 근거 기사 먼저, 같으면 최신 순.
  */
 export function searchArticles(
   query: string,
   articles: Article[],
   events: IssueEvent[],
   industryId: string | null,
-  range: { from?: string | null; to?: string | null } = {},
+  range: { from?: string | null; to?: string | null; months?: string[] | null } = {},
 ): Article[] {
   const q = normalizeQuery(query);
   // 키워드도 기간도 없으면 찾지 않는다. 기간만 고르면 그 기간의 기사를 보여준다
-  if (!q && !range.from && !range.to) return [];
+  if (!q && !range.from && !range.to && !range.months?.length) return [];
   const terms = q ? q.split(" ") : [];
   const eventTitlesByArticle = new Map<string, string[]>();
   const directIds = new Set<string>();
@@ -165,18 +247,25 @@ export function searchArticles(
       if (l.isDirect) directIds.add(l.articleId);
     }
   }
+  const has = (text: string) => terms.every((t) => text.includes(t));
+  // 0: 제목, 1: 제목+사건명, 2: 요약까지. 키워드가 없으면 모두 0
+  const tier = new Map<string, number>();
+  for (const a of articles) {
+    const title = a.title.toLowerCase();
+    const withEvents = [title, ...(eventTitlesByArticle.get(a.id) ?? [])].join(" ").toLowerCase();
+    const all = [withEvents, a.fact, a.context, a.impact].filter(Boolean).join(" ").toLowerCase();
+    const t = has(title) ? 0 : has(withEvents) ? 1 : has(all) ? 2 : -1;
+    if (t >= 0) tier.set(a.id, t);
+  }
   return articles
     .filter((a) => industryId === null || a.industryId === industryId)
+    .filter((a) => !a.offTopic) // 반도체와 무관한 기사는 검색에서 뺀다
     .filter((a) => inRange(a.publishedAt.slice(0, 7), range.from, range.to))
-    .filter((a) => {
-      const haystack = [a.title, a.fact, a.context, a.impact, ...(eventTitlesByArticle.get(a.id) ?? [])]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return terms.every((t) => haystack.includes(t));
-    })
+    .filter((a) => !range.months?.length || range.months.includes(a.publishedAt.slice(0, 7)))
+    .filter((a) => tier.has(a.id))
     .sort(
       (a, b) =>
+        tier.get(a.id)! - tier.get(b.id)! ||
         Number(directIds.has(b.id)) - Number(directIds.has(a.id)) ||
         b.publishedAt.localeCompare(a.publishedAt),
     );

@@ -6,8 +6,8 @@ import { SearchBox } from "@/components/SearchBox";
 import { ArticleCard } from "@/components/ArticleCard";
 import { Notice } from "@/components/ui";
 import { ScopeToggle } from "@/features/search/ScopeToggle";
-import { PeriodSelect } from "@/components/PeriodSelect";
-import { normalizeRange, yearMonthLabel } from "@/lib/flow";
+import { MonthPickerUrl } from "@/components/MonthPickerUrl";
+import { normalizeRange, parseMonthSelection, selectionText, yearMonthLabel } from "@/lib/flow";
 import { monthParam } from "@/lib/http";
 import { getIndustry, search } from "@/services/repository";
 
@@ -35,19 +35,32 @@ async function Content({ searchParams }: Pick<PageProps<"/search">, "searchParam
   const all = one(sp.scope) === "all";
   const industry = (await getIndustry(one(sp.industry) || "semiconductor")) ?? (await getIndustry("semiconductor"));
   const industryName = industry?.name ?? "";
+  // 기간(연도 + 여러 달)은 필수. 이전 주소의 from·to 도 받는다
   const { from, to } = normalizeRange(monthParam(one(sp.from) || null) ?? null, monthParam(one(sp.to) || null) ?? null);
-  const hasPeriod = Boolean(from || to);
-  const results = q || hasPeriod ? await search(q, all ? null : (industry?.id ?? null), { from, to }) : [];
-  const periodText = hasPeriod ? `${yearMonthLabel(from ?? "2025-01")} – ${yearMonthLabel(to ?? "2026-12")}` : "전체 기간";
-  const backHref = `/search?${new URLSearchParams({ ...(q ? { q } : {}), industry: industry?.id ?? "", ...(all ? { scope: "all" } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}) }).toString()}`;
+  const selection = parseMonthSelection(one(sp.year) || null, one(sp.m) || null);
+  const hasPeriod = Boolean(selection || from || to);
+  const results = hasPeriod
+    ? await search(q, all ? null : (industry?.id ?? null), { from, to, months: selection?.list ?? null })
+    : [];
+  const periodText = selection
+    ? `${selectionText(selection.years, selection.months)}`
+    : `${yearMonthLabel(from ?? "2025-01")} – ${yearMonthLabel(to ?? "2026-12")}`;
+  const backHref = `/search?${new URLSearchParams({
+    ...(q ? { q } : {}),
+    industry: industry?.id ?? "",
+    ...(all ? { scope: "all" } : {}),
+    ...(selection ? { year: selection.years.join(","), ...(selection.months.length ? { m: selection.months.join(",") } : {}) } : {}),
+    ...(from ? { from } : {}),
+    ...(to ? { to } : {}),
+  }).toString()}`;
 
   return (
     <main className="flex flex-1 flex-col gap-4 px-5 pb-12">
-      <SearchBox industryId={industry?.id ?? null} defaultValue={q} allIndustries={all} from={from} to={to} />
-      <PeriodSelect from={from} to={to} />
+      <SearchBox industryId={industry?.id ?? null} defaultValue={q} allIndustries={all} from={from} to={to} year={selection ? selection.years.join(",") : null} months={selection?.months ?? []} />
+      <MonthPickerUrl years={selection?.years ?? []} months={selection?.months ?? []} />
       <ScopeToggle all={all} industryName={industryName} />
-      {!q && !hasPeriod ? (
-        <Notice>키워드를 입력하거나 기간을 골라 주세요. 예: 삼성, HBM, 관세</Notice>
+      {!hasPeriod ? (
+        <Notice>검색하려면 기간(연도)을 먼저 골라 주세요. 키워드는 함께 써도 되고 비워도 돼요.</Notice>
       ) : (
         <>
           <h1 className="t-label-md text-ink-2" aria-live="polite">

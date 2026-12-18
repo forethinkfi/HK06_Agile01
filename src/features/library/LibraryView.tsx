@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { FolderPlus, LogOut, Search, Trash2 } from "lucide-react";
+import { FolderPlus, Search, Trash2 } from "lucide-react";
 import { AiBadge, Button, ButtonLink, Chip, Notice } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { formatDate } from "@/lib/flow";
 import { normalizeQuery } from "@/lib/flow";
-import { signOut, useSession } from "@/store/session";
+import { useSession } from "@/store/session";
 import {
   SCRAP_KIND_TEXT,
   createFolder,
@@ -30,7 +29,6 @@ export type EventStates = Record<string, { status: "published" | "withdrawn" | "
 export function LibraryView({ eventStates }: { eventStates: EventStates }) {
   const session = useSession();
   const library = useLibrary();
-  const router = useRouter();
 
   if (session === undefined || library === undefined) return <PageLoading />;
 
@@ -49,10 +47,6 @@ export function LibraryView({ eventStates }: { eventStates: EventStates }) {
       scraps={library.scraps}
       folders={library.folders}
       eventStates={eventStates}
-      onSignOut={() => {
-        signOut();
-        router.replace("/login");
-      }}
     />
   );
 }
@@ -63,12 +57,10 @@ function LibraryBody({
   scraps,
   folders,
   eventStates,
-  onSignOut,
 }: {
   scraps: Scrap[];
   folders: Folder[];
   eventStates: EventStates;
-  onSignOut: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -87,16 +79,9 @@ function LibraryBody({
         <Link href="/" className="flex h-12 items-center rounded-md px-3 t-heading-xs active:bg-neutral-200">
           ‹ 보관함
         </Link>
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="flex h-12 items-center gap-1 rounded-md px-3 t-label-md text-ink-2 active:bg-neutral-200"
-        >
-          <LogOut aria-hidden size={18} /> 로그아웃
-        </button>
       </header>
       <main className="flex flex-1 flex-col gap-4 px-5 pb-12">
-        <label className="flex h-[52px] items-center gap-2 rounded-md border border-line bg-surface px-4 shadow-default">
+        <label className="search-field flex h-[52px] items-center gap-2 rounded-md border border-line bg-surface px-4 shadow-default">
           <Search aria-hidden size={20} className="text-ink-3" />
           <span className="sr-only">보관함 검색</span>
           <input

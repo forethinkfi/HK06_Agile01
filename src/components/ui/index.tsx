@@ -63,7 +63,7 @@ export function Chip({
       type="button"
       aria-pressed={selected}
       className={cn(
-        "touch-48 h-[46px] rounded-md px-3 t-label-md shadow-default transition-colors",
+        "touch-48 h-[46px] whitespace-nowrap rounded-md px-3 t-label-md shadow-default transition-colors",
         selected ? "bg-action text-white active:bg-action-pressed" : "bg-surface text-ink active:bg-neutral-200",
         className,
       )}

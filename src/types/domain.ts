@@ -45,6 +45,8 @@ export interface Article {
   impact: string | null;
   /** 요약을 AI가 썼는지 */
   aiSummary: boolean;
+  /** 반도체와 무관한 기사. 키워드 검색 결과에서 뺀다 (사건 화면·기사 화면에는 영향 없음) */
+  offTopic?: boolean;
 }
 
 export type ClaimSection = "change" | "background" | "outlook";
@@ -146,7 +148,16 @@ export interface TimelineEventItem {
   reportedAt: string;
   displayOrder: number;
   articleCount: number;
+  /** 사건이 속한 연관 흐름 제목. 같은 달에 같은 흐름의 사건이 여럿이면 월별 화면에서 한 카드로 묶는다 */
+  flowTitle: string | null;
+  /** 연관 흐름 전체의 기사 수 */
+  flowArticleCount: number;
 }
+
+/** 월별 화면의 한 줄: 사건 하나, 또는 같은 흐름의 사건 묶음 */
+export type TimelineEntry =
+  | { kind: "event"; event: TimelineEventItem }
+  | { kind: "flow"; title: string; events: TimelineEventItem[]; articleCount: number };
 
 export interface TimelineMonth {
   /** YYYY-MM */

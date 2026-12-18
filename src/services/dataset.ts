@@ -118,6 +118,8 @@ async function supabaseDataset(): Promise<Dataset> {
         context: s(r.context),
         impact: s(r.impact),
         aiSummary: Boolean(r.ai_summary),
+        // 컬럼이 아직 없는 DB 에서도 동작하도록 없으면 false
+        offTopic: Boolean(r.off_topic),
       }),
     ),
     events: events.map(

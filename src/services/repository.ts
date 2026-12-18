@@ -7,6 +7,7 @@ import {
   searchArticles,
   sourceNumbers,
   eventMonth,
+  PERIOD_END,
 } from "@/lib/flow";
 import type { Article, EventArticleLink, IssueEvent, TimelineMonth } from "@/types/domain";
 
@@ -30,11 +31,16 @@ export async function getHighlights(industryId: string) {
   return (ds.highlights[industryId] ?? []).filter((h) => published.has(h.eventId));
 }
 
-export async function getTimeline(industryId: string, from?: string | null, to?: string | null): Promise<TimelineMonth[]> {
+export async function getTimeline(
+  industryId: string,
+  from?: string | null,
+  to?: string | null,
+  months?: string[] | null,
+): Promise<TimelineMonth[]> {
   const ds = await getDataset();
   return groupByMonth(
     ds.events.filter((e) => e.industryId === industryId),
-    { from, to },
+    { from, to, months },
   );
 }
 
@@ -92,8 +98,23 @@ export async function getRelated(id: string) {
   const ds = await getDataset();
   const event = ds.events.find((e) => e.id === id);
   if (!event) return null;
+  // 같은 연관 흐름(제목이 같은 흐름 하나)에 속한 사건들. 월별 화면의 묶음 카드에서 들어올 때 보여준다
+  const flowTitle = event.relatedGroups.length === 1 ? event.relatedGroups[0].title : null;
+  const flowEvents = flowTitle
+    ? ds.events
+        .filter(
+          (e) =>
+            e.status !== "withdrawn" &&
+            e.industryId === event.industryId &&
+            e.relatedGroups.length === 1 &&
+            e.relatedGroups[0].title === flowTitle,
+        )
+        .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt) || a.displayOrder - b.displayOrder)
+        .map((e) => ({ id: e.id, title: e.title, occurredAt: e.occurredAt }))
+    : [];
   return {
     event,
+    flowEvents,
     groups: event.relatedGroups.map((g) => ({
       ...g,
       articles: g.articleIds.flatMap((aid) => ds.articles.filter((a) => a.id === aid)),
@@ -118,17 +139,44 @@ export async function getArticleDetail(id: string) {
   };
 }
 
-export async function search(query: string, industryId: string | null, range: { from?: string | null; to?: string | null } = {}) {
+export async function search(
+  query: string,
+  industryId: string | null,
+  range: { from?: string | null; to?: string | null; months?: string[] | null } = {},
+) {
   const ds = await getDataset();
   return searchArticles(query, ds.articles, ds.events, industryId, range);
 }
 
-export async function getRecentNews() {
+/** 산업의 최신 기사 (발행일 최신순, 서비스 기간 안) */
+export async function getLatestNews(industryId: string, limit = 5) {
   const ds = await getDataset();
-  return ds.industries.map((industry) => ({
-    industry,
-    articles: (ds.recentNewsIds[industry.id] ?? []).flatMap((id) => ds.articles.filter((a) => a.id === id)),
-  }));
+  return latestOf(ds.articles, industryId, limit);
+}
+
+/** '전체 기사' 탭: 산업의 기사를 최신순으로 (반도체와 무관한 기사는 뺀다). total 은 더 보기 판단용 */
+export async function getArticleList(industryId: string, limit: number) {
+  const ds = await getDataset();
+  const all = ds.articles
+    .filter((a) => a.industryId === industryId && !a.offTopic && a.publishedAt.slice(0, 7) <= PERIOD_END)
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id));
+  return { articles: all.slice(0, limit), total: all.length };
+}
+
+function latestOf(articles: Article[], industryId: string, limit: number) {
+  return articles
+    .filter((a) => a.industryId === industryId && a.publishedAt.slice(0, 7) <= PERIOD_END)
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id))
+    .slice(0, limit);
+}
+
+/** 전체 산업 홈의 산업별 최근 주요 뉴스. 편집자가 고른 목록(recent_news)이 없으면 최신 기사로 */
+export async function getRecentNews(limit = 3) {
+  const ds = await getDataset();
+  return ds.industries.map((industry) => {
+    const picked = (ds.recentNewsIds[industry.id] ?? []).flatMap((id) => ds.articles.filter((a) => a.id === id));
+    return { industry, articles: picked.length ? picked : latestOf(ds.articles, industry.id, limit) };
+  });
 }
 
 /** 데이터 출처 표시용 (목업인지 Supabase 인지) */

@@ -8,6 +8,7 @@ import { AiBadge, ButtonLink, Notice, SectionTitle } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { HomeSearch } from "./HomeSearch";
+import { ArticleCard } from "@/components/ArticleCard";
 import { cn } from "@/lib/utils";
 import { formatDate, yearMonthLabel } from "@/lib/flow";
 import { setCurrentIndustry, usePrefs } from "@/store/prefs";
@@ -20,6 +21,8 @@ export interface HomeData {
   /** 산업별 월별 흐름 요약: 첫 달, 마지막 달, 사건 수 */
   flowSummary: Record<string, { first: string; last: string; count: number } | null>;
   recentNews: { industry: Industry; articles: Article[] }[];
+  /** 산업별 최신 기사 (발행일 최신순) */
+  latestNews: Record<string, Article[]>;
 }
 
 export function HomeView({ data }: { data: HomeData }) {
@@ -120,6 +123,7 @@ function IndustryHome({ industry, data }: { industry: Industry; data: HomeData }
   const highlights = data.highlights[industry.id] ?? [];
   const flow = data.flowSummary[industry.id];
   const news = data.recentNews.find((n) => n.industry.id === industry.id)?.articles ?? [];
+  const latest = data.latestNews[industry.id] ?? [];
 
   if (!industry.hasFlow || !flow) {
     return (
@@ -179,6 +183,21 @@ function IndustryHome({ industry, data }: { industry: Industry; data: HomeData }
           월별 주요 사건 보기 <ChevronRight aria-hidden size={20} />
         </ButtonLink>
       </section>
+
+      {latest.length > 0 && (
+        <section className="flex flex-col gap-3" aria-labelledby="latest-title">
+          <SectionTitle>
+            <span id="latest-title">{industry.name} 최신 뉴스</span>
+          </SectionTitle>
+          <ul className="flex flex-col gap-px">
+            {latest.map((a) => (
+              <li key={a.id}>
+                <ArticleCard article={a} from="/" showLabel={false} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

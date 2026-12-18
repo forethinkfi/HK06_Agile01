@@ -82,6 +82,53 @@ export function EventCard({
   );
 }
 
+/**
+ * 같은 흐름의 사건 묶음 카드. 누르면 그 흐름의 연관 기사 화면으로 간다.
+ * 돌아올 때 이 월별 화면(고른 기간 포함)으로 오도록 from 을 붙인다.
+ */
+export function FlowCard({
+  title,
+  events,
+  articleCount,
+}: {
+  title: string;
+  events: TimelineEventItem[];
+  articleCount: number;
+}) {
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const here = currentPath(pathname, search);
+  const lead = events[0];
+  const pos = useFlowPosition();
+  const selected = pos?.path === here && events.some((e) => e.id === pos.selectedEventId);
+
+  return (
+    <Link
+      href={`/events/${lead.id}/related?from=${encodeURIComponent(here)}`}
+      aria-current={selected ? "true" : undefined}
+      onClick={() => saveFlowPosition({ path: here, scrollY: window.scrollY, selectedEventId: lead.id })}
+      className={cn(
+        "flex flex-col gap-1 bg-surface p-4 shadow-default active:opacity-70",
+        selected && "ring-2 ring-inset ring-link",
+      )}
+    >
+      {selected && <span className="t-label-sm text-link">방금 본 흐름</span>}
+      <span className="t-label-sm text-ink-2">연관 사건 {events.length}건 묶음</span>
+      <span className="t-label-lg">{title}</span>
+      <ul className="mt-1 flex flex-col gap-0.5">
+        {events.map((e) => (
+          <li key={e.id} className="t-body-sm text-ink-2 before:mr-1 before:content-['·']">
+            {e.title}
+          </li>
+        ))}
+      </ul>
+      <span className="mt-1 flex items-center t-label-md text-link">
+        연관 기사 {articleCount}건 보기 <ChevronRight aria-hidden size={16} />
+      </span>
+    </Link>
+  );
+}
+
 /** 한 달에 3개를 넘는 사건은 "더 보기"로 펼친다 */
 export function MoreEvents({ count, children }: { count: number; children: ReactNode }) {
   const [open, setOpen] = useState(false);

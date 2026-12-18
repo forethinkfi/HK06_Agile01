@@ -130,3 +130,66 @@ test("검색: 키워드 + 기간을 함께, 기간만으로도 찾는다", () =>
   assert.ok(onlyPeriod.length > 0 && onlyPeriod.every((a) => a.publishedAt >= "2026-11"));
   assert.deepEqual(searchArticles("", articles, events, "semiconductor"), []);
 });
+
+test("연도 + 여러 달 선택 (year·m)", async () => {
+  const { parseMonthSelection } = await import("../../src/lib/flow.ts");
+  assert.deepEqual(parseMonthSelection("2026", "03,1,03,13")?.list, ["2026-01", "2026-03"]);
+  assert.equal(parseMonthSelection("2026", null)?.list.length, 12);
+  assert.equal(parseMonthSelection("2024", "01"), null); // 서비스 기간 밖
+  assert.equal(parseMonthSelection("abcd", "01"), null);
+  assert.equal(parseMonthSelection(null, "01"), null);
+});
+
+test("떨어진 달만 골라도 그 달만 (흐름·검색)", () => {
+  const months = groupByMonth(events, { months: ["2026-01", "2026-04"] }).map((m) => m.month);
+  assert.deepEqual(months, ["2026-01", "2026-04"]);
+  const found = searchArticles("", articles, events, "semiconductor", { months: ["2026-01", "2026-11"] });
+  assert.ok(found.length > 0 && found.every((a) => a.publishedAt.startsWith("2026-01") || a.publishedAt.startsWith("2026-11")));
+});
+
+test("연도도 여러 개: 두 해의 같은 달, 서비스 기간 밖 연도는 무시", async () => {
+  const { parseMonthSelection, selectionText } = await import("../../src/lib/flow.ts");
+  assert.deepEqual(parseMonthSelection("2026,2025", "03,01")?.list, ["2025-01", "2025-03", "2026-01", "2026-03"]);
+  assert.deepEqual(parseMonthSelection("2024,2026", "05")?.list, ["2026-05"]);
+  assert.equal(parseMonthSelection("2025,2026", null)?.list.length, 24);
+  assert.equal(selectionText(["2026", "2025"], ["03", "01"]), "2025년, 2026년 · 1월, 3월");
+  assert.equal(selectionText(["2026"], []), "2026년 전체");
+});
+
+test("같은 달·같은 흐름의 사건은 한 묶음으로, 혼자인 흐름과 흐름 없는 사건은 그대로", async () => {
+  const { groupFlows, toTimelineItem } = await import("../../src/lib/flow.ts");
+  const flow = (title: string, ids: string[]) => [{ title, description: "", articleIds: ids }];
+  const items = [
+    fakeEvent("w1", "2026-05", 1, { relatedGroups: flow("삼성 노사", ["a1", "a2"]) }),
+    fakeEvent("x1", "2026-05", 2, { relatedGroups: [] }),
+    fakeEvent("w2", "2026-05", 3, { relatedGroups: flow("삼성 노사", ["a1", "a2", "a3"]) }),
+    fakeEvent("s1", "2026-05", 4, { relatedGroups: flow("혼자인 흐름", ["a4"]) }),
+    fakeEvent("m1", "2026-05", 5, { relatedGroups: [...flow("갈래1", ["a5"]), ...flow("갈래2", ["a6"])] }),
+  ].map(toTimelineItem);
+  const out = groupFlows(items);
+  assert.deepEqual(
+    out.map((e) => (e.kind === "flow" ? `flow:${e.title}:${e.events.map((x) => x.id).join(",")}:${e.articleCount}` : e.event.id)),
+    ["flow:삼성 노사:w1,w2:3", "x1", "s1", "m1"],
+  );
+});
+
+test("키워드 검색: 제목에 있는 기사가 요약에만 있는 기사보다 먼저", async () => {
+  const { searchArticles } = await import("../../src/lib/flow.ts");
+  const mk = (id: string, title: string, date: string, fact: string | null = null) =>
+    ({ ...articles[0], id, title, publishedAt: date, fact, context: null, impact: null, industryId: "semiconductor" });
+  const list = [
+    mk("s1", "웨이퍼 기업 인수", "2026-12-01", "배터리 소재로도 넓힌다"),
+    mk("t1", "배터리 점유율 하락", "2026-01-01"),
+    mk("x1", "관련 없는 기사", "2026-06-01"),
+  ];
+  const out = searchArticles("배터리", list, [], "semiconductor");
+  assert.deepEqual(out.map((a) => a.id), ["t1", "s1"]);
+});
+
+test("키워드 검색: 반도체와 무관한 기사(offTopic)는 결과에서 뺀다", async () => {
+  const { searchArticles } = await import("../../src/lib/flow.ts");
+  const mk = (id: string, offTopic: boolean) =>
+    ({ ...articles[0], id, title: "배터리 기사", publishedAt: "2026-03-01", offTopic, industryId: "semiconductor" });
+  const out = searchArticles("배터리", [mk("on", false), mk("off", true)], [], "semiconductor");
+  assert.deepEqual(out.map((a) => a.id), ["on"]);
+});

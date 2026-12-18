@@ -21,8 +21,10 @@ create table if not exists articles (
   fact text,                                  -- 사실·맥락·영향 요약 (본문은 저장하지 않는다)
   context text,
   impact text,
-  ai_summary boolean not null default false
+  ai_summary boolean not null default false,
+  off_topic boolean not null default false     -- 반도체와 무관한 기사. 키워드 검색에서 뺀다
 );
+alter table articles add column if not exists off_topic boolean not null default false;
 create index if not exists articles_industry_idx on articles (industry_id, published_at desc);
 
 create table if not exists events (

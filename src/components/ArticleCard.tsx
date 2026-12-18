@@ -13,6 +13,7 @@ export function ArticleCard({
   number,
   note,
   showSummary = true,
+  showLabel = true,
   from,
 }: {
   article: Article;
@@ -21,6 +22,8 @@ export function ArticleCard({
   /** 사건과의 관련성 한 줄 */
   note?: string | null;
   showSummary?: boolean;
+  /** 근거·분석·전망 태그 표시 (최신 기사 목록에서는 끈다) */
+  showLabel?: boolean;
   /** 기사에서 "뒤로"를 누르면 돌아올 앱 안 주소 */
   from?: string;
 }) {
@@ -30,7 +33,7 @@ export function ArticleCard({
       <Link href={from ? `/articles/${article.id}?from=${encodeURIComponent(from)}` : `/articles/${article.id}`} className="flex min-w-0 flex-1 flex-col gap-2 active:opacity-70">
         <div className="flex flex-wrap items-center gap-1.5 t-meta text-ink-3">
           {number !== undefined && <span className="t-label-sm text-link">[{number}]</span>}
-          {article.label && <LabelTag label={article.label} />}
+          {showLabel && article.label && <LabelTag label={article.label} />}
           <span>{meta}</span>
         </div>
         <h3 className="t-label-lg text-ink">{article.title}</h3>
