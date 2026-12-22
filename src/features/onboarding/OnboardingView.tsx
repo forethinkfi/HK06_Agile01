@@ -2,15 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
-import { Button, Chip, Toggle } from "@/components/ui";
-import { TopBar } from "@/components/layout/TopBar";
+import { darkButtonClass } from "@/components/wf";
+import { cn } from "@/lib/utils";
 import { readPrefs, savePrefs, type Subscription } from "@/store/prefs";
 import { useSession } from "@/store/session";
 import { PageLoading } from "@/components/layout/PageLoading";
 import type { Industry } from "@/types/domain";
 
-/** 02 관심 설정: 산업 검색, 여러 개 선택, 산업별 알림 켜기·끄기 */
+/** 20 관심 산업 설정 (이동준 MVP): 산업 검색, 여러 개 선택(2열 칩), 선택한 산업 목록. 저장하면 관심 산업 홈(08) */
 export function OnboardingView({ industries }: { industries: Industry[] }) {
   const session = useSession();
   // 저장소 값을 읽을 수 있게 된 뒤(하이드레이션 후)에 폼을 그린다
@@ -51,85 +50,97 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
 
   return (
     <>
-      <TopBar back={{ href: "/home", label: "홈" }} />
-      <main className="flex flex-1 flex-col px-5 pt-4 pb-8">
-        <h1 className="mt-2 t-heading-sm">관심 산업을 골라주세요</h1>
-        <p className="mt-1 t-body-sm text-ink-2">
-          {guest
-            ? "둘러보기 중에는 브라우저를 닫으면 선택이 사라져요."
-            : "고른 산업의 흐름을 먼저 보여드려요."}
-        </p>
-
-        <label className="mt-5 flex h-[52px] items-center gap-2 rounded-md bg-surface px-4 shadow-default">
-          <Search aria-hidden size={24} className="shrink-0 text-ink" />
-          <span className="sr-only">산업 검색</span>
+      <header className="app-header">
+        <h1 className="text-[20px] leading-[30px] font-bold tracking-[-0.02em]">관심 산업 선택</h1>
+      </header>
+      <main className="flex flex-1 flex-col px-5 pt-[22px]">
+        <form
+          role="search"
+          onSubmit={(e) => e.preventDefault()}
+          className="flex h-11 items-center gap-2 rounded-md bg-surface pr-3 pl-[13px] focus-within:ring-2 focus-within:ring-ink"
+        >
+          <label htmlFor="industry-q" className="sr-only">
+            산업 검색
+          </label>
           <input
+            id="industry-q"
+            type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="산업 검색"
-            className="h-full flex-1 bg-transparent t-body-md outline-none placeholder:text-ink-3"
+            className="h-full min-w-0 flex-1 bg-transparent t-text outline-none focus-visible:outline-none placeholder:text-ink-2"
           />
-        </label>
+          <button type="submit" className="shrink-0 t-text font-bold text-ink-2">
+            검색
+          </button>
+        </form>
 
-        <h2 className="mt-6 mb-3 t-label-md text-ink-2">관심 산업 · 복수 선택</h2>
+        <h2 className="mt-12 text-[20px] leading-[29px] font-bold tracking-[-0.02em]">관심 산업을 골라주세요</h2>
+        <p className="mt-[13px] t-text text-ink-2">
+          {guest ? "둘러보기 중에는 브라우저를 닫으면 선택이 사라져요." : "여러 개를 고를 수 있어요."}
+        </p>
+
         {shown.length === 0 ? (
-          <p className="t-body-sm text-ink-2">‘{q}’에 맞는 산업이 없어요.</p>
+          <p className="mt-8 t-text text-ink-2">‘{q}’에 맞는 산업이 없어요.</p>
         ) : (
-          <div className="grid grid-cols-3 gap-3 bg-surface px-3 pt-3 pb-4 shadow-default">
-            {shown.map((i) => (
-              <Chip key={i.id} selected={selected(i.id)} onClick={() => toggle(i.id)}>
-                {i.name}
-              </Chip>
-            ))}
-          </div>
+          <ul className="mt-[35px] grid grid-cols-2 gap-x-3 gap-y-4" aria-label="산업">
+            {shown.map((i) => {
+              const on = selected(i.id);
+              return (
+                <li key={i.id}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggle(i.id)}
+                    className={cn(
+                      "flex h-[50px] w-full items-center justify-center rounded-md t-item",
+                      on ? "bg-inverse text-white active:bg-action-pressed" : "bg-surface active:bg-neutral-300",
+                    )}
+                  >
+                    {on && <span aria-hidden>✓&nbsp;</span>}
+                    {i.name}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
 
-        {subs.length > 0 && (
-          <>
-            <h2 className="mt-8 mb-2 t-label-md text-ink-2">선택한 산업의 새 사건 알림</h2>
-            <ul className="flex flex-col gap-2">
-              {subs.map((s) => {
-                const name = industries.find((i) => i.id === s.industryId)?.name ?? s.industryId;
+        <section aria-labelledby="picked-title" className="mt-[66px]">
+          <h2 id="picked-title" className="t-item-md">
+            선택한 산업
+          </h2>
+          {subs.length === 0 ? (
+            <p className="mt-6 border-b border-line pb-4 t-text text-ink-2">아직 고른 산업이 없어요.</p>
+          ) : (
+            <ul className="mt-6">
+              {subs.map((sub) => {
+                const name = industries.find((i) => i.id === sub.industryId)?.name ?? sub.industryId;
                 return (
-                  <li
-                    key={s.industryId}
-                    className="flex h-[52px] items-center justify-between rounded-md bg-surface pr-1 pl-4"
-                  >
-                    <span className="t-label-lg">
-                      {name} · 알림 {s.notifyEnabled ? "켬" : "끔"}
+                  <li key={sub.industryId} className="flex items-center justify-between border-b border-line pb-[19px] [&+li]:pt-4">
+                    <span className="t-item">
+                      <span aria-hidden>✓&nbsp;</span>
+                      {name}
                     </span>
-                    <Toggle
-                      label={`${name} 새 사건 알림`}
-                      checked={s.notifyEnabled}
-                      onChange={(next) =>
-                        setSubs((prev) =>
-                          prev.map((p) => (p.industryId === s.industryId ? { ...p, notifyEnabled: next } : p)),
-                        )
-                      }
-                    />
+                    <button
+                      type="button"
+                      onClick={() => toggle(sub.industryId)}
+                      aria-label={`${name} 선택 해제`}
+                      className="touch-48 t-small font-bold text-ink-2 active:opacity-60"
+                    >
+                      선택 해제
+                    </button>
                   </li>
                 );
               })}
             </ul>
-            <p className="mt-2 t-caption text-ink-3">알림은 설정만 저장하고, 시연 버전에서는 실제로 보내지 않아요.</p>
-          </>
-        )}
+          )}
+        </section>
 
-        <div className="mt-auto flex flex-col gap-2 pt-8">
-          <Button onClick={save} disabled={subs.length === 0}>
-            저장하고 흐름 보기
-          </Button>
-          <Button
-            variant="ghost"
-            size="md"
-            className="w-full"
-            onClick={() => {
-              savePrefs({ ...readPrefs(), currentIndustry: null });
-              router.push("/timeline");
-            }}
-          >
-            건너뛰기
-          </Button>
+        <div className="mt-auto pt-[86px] pb-6">
+          <button type="button" onClick={save} disabled={subs.length === 0} className={cn(darkButtonClass, "disabled:opacity-40")}>
+            저장하고 관심 산업 홈 보기
+          </button>
         </div>
       </main>
     </>

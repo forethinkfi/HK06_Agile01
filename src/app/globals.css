@@ -1,57 +1,49 @@
 @import "tailwindcss";
 
-/* ── 글꼴: 제목 Gmarket Sans, 본문 Pretendard (디자인 시스템 v1.1 1-2) ── */
-@font-face {
-  font-family: "Gmarket Sans";
-  font-weight: 500;
-  font-display: swap;
-  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansMedium.woff") format("woff");
-}
-@font-face {
-  font-family: "Gmarket Sans";
-  font-weight: 700;
-  font-display: swap;
-  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff") format("woff");
-}
-
 /*
- * 디자인 시스템 v1.7 토큰. 화면 코드는 숫자 대신 이 토큰(Tailwind 클래스)을 쓴다.
- * 다크 모드는 디자인 시스템에 없으므로 만들지 않는다.
+ * 와이어프레임 v2 (Figma '트렌디그 | 전체 30화면', 2026-12-22) 토큰.
+ * 화면 겉모습은 와이어프레임을 그대로 따른다: 흰 배경, 회색 톤, Noto Sans KR.
+ * 이전 디자인 시스템 v1.7 의 토큰 이름은 그대로 두고 값만 회색 톤으로 바꿨다 (아직 옮기지 않은 화면도 같은 톤으로 보이게).
+ * 다크 모드는 없다.
  */
 @theme {
-  /* Semantic — Sentiment (v1.7). 사실·분석·전망과 섞어 쓰지 않는다 */
+  /* Semantic — Sentiment. 사실·분석·전망과 섞어 쓰지 않는다 */
   --color-positive: #21792c;
   --color-positive-soft: #ebf6eb;
   --color-negative: #a73d3a;
   --color-negative-soft: #ffeeec;
 
-  /* Semantic — Background */
-  --color-paper: #f5f5f3; /* background/default */
-  --color-surface: #ffffff; /* background/surface */
-  --color-inverse: #292d32; /* background/inverse */
+  /* Background */
+  --color-paper: #ffffff; /* 화면 배경 */
+  --color-surface: #f3f3f3; /* 회색 채움 (검색창·카드·보조 버튼) */
+  --color-inverse: #222222; /* 검은 버튼 */
 
-  /* Semantic — Text */
-  --color-ink: #292d32; /* text/primary */
-  --color-ink-2: #656a70; /* text/secondary */
-  --color-ink-3: #73777d; /* text/tertiary */
+  /* Text */
+  --color-ink: #222222; /* 본문·제목 */
+  --color-ink-2: #606060; /* 보조 글자 */
+  --color-ink-3: #767676; /* 흐린 글자 (흰 배경 대비 4.5:1) */
+  --color-ink-mid: #636363; /* 월 선택: 바로 옆 달 */
+  --color-ink-faint: #6a6a6a; /* 월 선택: 두 칸 떨어진 달. 와이어프레임 #939393 은 회색 막대(#f3f3f3) 위 대비가 낮아 4.5:1 이상(4.9:1)으로 올렸다 */
 
-  /* Semantic — Action */
-  --color-action: #292d32; /* action/default, action/selected */
-  --color-action-pressed: #45494e; /* action/pressed */
-  --color-action-disabled: #dddedc; /* action/disabled */
-  --color-link: #3155d9; /* action/link */
-  --color-link-soft: #e9eeff; /* cobalt/100 */
+  /* Action */
+  --color-action: #222222;
+  --color-action-pressed: #444444;
+  --color-action-disabled: #e1e1e1;
+  --color-link: #222222; /* 와이어프레임에는 파란 링크가 없다 */
+  --color-link-soft: #f3f3f3;
+  --color-link-strong: #222222;
 
-  /* Semantic — Highlight */
-  --color-highlight: #ffd84d;
-  --color-highlight-soft: #fff3c4;
+  /* Highlight: 회색 선택 배경 */
+  --color-highlight: #e1e1e1;
+  --color-highlight-soft: #f3f3f3;
 
   /* Neutral */
-  --color-neutral-200: #eaeae8;
-  --color-neutral-300: #dddedc;
-  --color-neutral-400: #b5b7ba;
-  --color-neutral-500: #898d92;
-  --color-line: #cccccc; /* border/default: 내용 구분선 1px */
+  --color-neutral-200: #f3f3f3;
+  --color-neutral-300: #e1e1e1;
+  --color-neutral-400: #b5b5b5;
+  --color-neutral-500: #8a8a8a;
+  --color-line: #d7d7d7; /* 구분선 1px */
+  --color-line-strong: #dadada; /* 카드 테두리 */
 
   /* Radius */
   --radius-sm: 4px;
@@ -59,16 +51,86 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
 
-  /* Shadow */
-  --shadow-default: 0px 2px 8px 0px rgba(49, 85, 217, 0.05);
+  /* Shadow: 와이어프레임은 평면이라 그림자를 쓰지 않는다 */
+  --shadow-default: 0 0 #0000;
 
   /* Font */
-  --font-heading: "Gmarket Sans", "Pretendard Variable", Pretendard, system-ui, sans-serif;
-  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo",
-    "Malgun Gothic", sans-serif;
+  --font-heading: "Noto Sans KR", system-ui, sans-serif;
+  --font-sans: "Noto Sans KR", -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic",
+    sans-serif;
 }
 
-/* Typography Scale (v1.1 1-2). 크기·굵기·행간·자간을 그대로 옮긴다. */
+/*
+ * 와이어프레임 v2 글자 크기. 모두 자간 -2%.
+ * 화면 제목 19 · 큰 제목 22 · 묶음 제목 21 · 카드 제목 18 · 기사 제목 17 · 소제목 16 · 목록 제목 15 · 본문 14 · 보조 13 · 작은 글자 12 · 태그 11
+ */
+@utility t-screen {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+}
+@utility t-lead {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+}
+@utility t-group {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 31px;
+  letter-spacing: -0.02em;
+}
+@utility t-card {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 26px;
+  letter-spacing: -0.02em;
+}
+@utility t-item-lg {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 25px;
+  letter-spacing: -0.02em;
+}
+@utility t-item-md {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 23px;
+  letter-spacing: -0.02em;
+}
+@utility t-item {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 22px;
+  letter-spacing: -0.02em;
+}
+@utility t-text {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: -0.02em;
+}
+@utility t-small {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 19px;
+  letter-spacing: -0.02em;
+}
+@utility t-tiny {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: -0.02em;
+}
+@utility t-tag {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+/* 이전 디자인 시스템 글자 크기 (아직 옮기지 않은 화면용) */
 @utility t-display-sm {
   font-family: var(--font-heading);
   font-size: 24px;
@@ -150,11 +212,11 @@
 }
 
 html {
-  background: var(--color-neutral-200);
+  background: #e9e9e9;
 }
 
 body {
-  background: var(--color-neutral-200);
+  background: #e9e9e9;
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -190,14 +252,6 @@ body {
   box-decoration-break: clone;
 }
 
-/* 하단바 글래스 (#F5F5F3 50% + 블러) */
-@utility glass-bar {
-  background: rgb(245 245 243 / 0.5);
-  -webkit-backdrop-filter: blur(25px) saturate(1.4);
-  backdrop-filter: blur(25px) saturate(1.4);
-  box-shadow: 0px 2px 8px 0px rgba(49, 85, 217, 0.05), inset 0 0 0 1px rgb(255 255 255 / 0.6);
-}
-
 /* 시각 크기는 디자인 시스템 값(44·46·32px)을 지키고, 누를 수 있는 영역만 최소 48×48px 로 넓힌다 */
 @utility touch-48 {
   position: relative;
@@ -213,7 +267,7 @@ body {
 }
 
 /*
- * 화면 상단 헤더 (v1.7 헤더): 셸 상단·좌우 패딩 20px, 상단 행 32px, 간격 12px, 차콜 2px 제목 구분선.
+ * 화면 상단 헤더 (와이어프레임 v2): 높이 64 = 위 17 + 제목 28 + 아래 18 + 1px 회색 구분선.
  * 구분선은 콘텐츠 폭(좌우 20px 안쪽)에만 그린다.
  */
 @utility app-header {
@@ -221,18 +275,21 @@ body {
   top: 0;
   z-index: 20;
   display: flex;
+  min-height: 64px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 78px;
-  padding: 20px 20px 14px;
-  background-color: rgb(245 245 243 / 0.96);
-  background-image: linear-gradient(var(--color-ink), var(--color-ink));
+  padding: 17px 20px 18px;
+  background-color: #ffffff;
+  background-image: linear-gradient(var(--color-line), var(--color-line));
   background-repeat: no-repeat;
-  background-size: calc(100% - 40px) 2px;
+  background-size: calc(100% - 40px) 1px;
   background-position: 20px 100%;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+}
+
+/* 바닥 고정 버튼 영역: 하단 탭 바(70px) 바로 위에 붙는다 */
+@utility above-tabbar {
+  bottom: calc(70px + env(safe-area-inset-bottom));
 }
 
 /* 헤더 오른쪽 아이콘 버튼 (24px 아이콘, 누르는 영역 48px) */

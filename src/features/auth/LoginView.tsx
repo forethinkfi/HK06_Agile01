@@ -4,14 +4,15 @@ import { useRouter } from "next/navigation";
 import { Mail, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui";
 import { signIn, type Provider } from "@/store/session";
+import { afterLoginPath } from "@/components/ui/FlowLogin";
 
-/** 01 로그인. 버튼은 목업: 누르면 로그인한 것으로 보고 관심 설정으로 간다 */
+/** 로그인 화면 (보관함·내 설정의 '로그인하기'). 버튼은 목업. 관심 산업이 없으면 20 관심 산업 설정, 있으면 산업 흐름으로 */
 export function LoginView() {
   const router = useRouter();
 
   function login(provider: Provider) {
     signIn(provider);
-    router.push("/onboarding");
+    router.push(afterLoginPath("/timeline"));
   }
 
   return (

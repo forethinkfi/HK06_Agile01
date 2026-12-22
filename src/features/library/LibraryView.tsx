@@ -2,21 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { FolderPlus, Search, Trash2 } from "lucide-react";
-import { AiBadge, Button, ButtonLink, Chip, Notice } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { PageLoading } from "@/components/layout/PageLoading";
-import { formatDate } from "@/lib/flow";
+import { DarkButtonLink, darkButtonClass, grayButtonClass } from "@/components/wf";
 import { normalizeQuery } from "@/lib/flow";
+import { cn } from "@/lib/utils";
 import { useSession } from "@/store/session";
 import {
   SCRAP_KIND_TEXT,
   createFolder,
   deleteFolder,
-  moveScrap,
-  removeScrap,
   renameFolder,
-  setMemo,
   useLibrary,
   type Folder,
   type Scrap,
@@ -25,7 +21,10 @@ import {
 /** 저장한 사건이 지금 어떤 상태인지 (내려감·정정 안내용) */
 export type EventStates = Record<string, { status: "published" | "withdrawn" | "corrected"; correctionNote: string | null }>;
 
-/** 보관함 (FR-12): 스크랩 목록, 폴더, 메모, 기준일·저장 당시 표시, 보관함 검색 */
+/** 폴더에 넣지 않은 스크랩이 모이는 곳의 이름 */
+export const DEFAULT_FOLDER = "기본 보관함";
+
+/** 보관함 (이동준 MVP '보관함', 원본 22): 저장한 기사·사건·단계를 메모 없이도 다시 찾는다 */
 export function LibraryView({ eventStates }: { eventStates: EventStates }) {
   const session = useSession();
   const library = useLibrary();
@@ -34,139 +33,264 @@ export function LibraryView({ eventStates }: { eventStates: EventStates }) {
 
   if (session?.mode !== "member") {
     return (
-      <main className="flex flex-1 flex-col gap-4 px-5 pt-6">
-        <h1 className="t-heading-sm">보관함</h1>
-        <Notice>보관함은 계정에 저장돼요. 로그인하면 사건·요약·기사를 모으고 메모를 남길 수 있어요.</Notice>
-        <ButtonLink href="/login">로그인하기</ButtonLink>
-      </main>
+      <>
+        <header className="app-header">
+          <h1 className="text-[20px] leading-[30px] font-bold tracking-[-0.02em]">보관함</h1>
+        </header>
+        <main className="flex flex-1 flex-col px-5 pt-8">
+          <p className="t-item-md">보관함은 계정에 저장돼요.</p>
+          <p className="mt-3 t-text text-ink-2">로그인하면 기사·사건·타임라인 단계를 모으고 메모를 남길 수 있어요.</p>
+          <DarkButtonLink href="/login" className="mt-8">
+            로그인하기
+          </DarkButtonLink>
+        </main>
+      </>
     );
   }
 
-  return (
-    <LibraryBody
-      scraps={library.scraps}
-      folders={library.folders}
-      eventStates={eventStates}
-    />
-  );
+  return <LibraryBody scraps={library.scraps} folders={library.folders} eventStates={eventStates} />;
 }
 
-type Filter = "all" | "none" | string;
+type FolderFilter = "all" | "none" | string;
+type Tab = "all" | "memo";
 
-function LibraryBody({
-  scraps,
-  folders,
-  eventStates,
-}: {
-  scraps: Scrap[];
-  folders: Folder[];
-  eventStates: EventStates;
-}) {
-  const [filter, setFilter] = useState<Filter>("all");
+/** 저장 대상의 날짜 (기사 발행일·단계 시점). 보조 정보에서 MM.DD 를 찾는다 */
+function itemDate(s: Scrap): string | null {
+  const meta = s.meta ?? "";
+  const full = meta.match(/\d{4}\.(\d{2})\.(\d{2})/); // 2026.01.15 → 01.15
+  if (full) return `${full[1]}.${full[2]}`;
+  const ym = meta.match(/(\d{4})\.(\d{2})(?![.\d])/); // 2025.04 (달까지) → 2025년 4월
+  if (ym) return `${ym[1]}년 ${Number(ym[2])}월`;
+  const md = meta.match(/(?<![.\d])(\d{2})\.(\d{2})(?![.\d])/); // 01.15
+  return md ? `${md[1]}.${md[2]}` : null;
+}
+
+function savedDate(s: Scrap) {
+  return s.savedAt ? `${s.savedAt.slice(5, 7)}.${s.savedAt.slice(8, 10)}` : "";
+}
+
+function LibraryBody({ scraps, folders, eventStates }: { scraps: Scrap[]; folders: Folder[]; eventStates: EventStates }) {
+  const [filter, setFilter] = useState<FolderFilter>("all");
+  const [tab, setTab] = useState<Tab>("all");
   const [query, setQuery] = useState("");
-  const [sortOrder, setSortOrder] = useState("newest");
-  const [sheet, setSheet] = useState<null | "create" | "rename" | "delete">(null);
+  const [newestFirst, setNewestFirst] = useState(true);
+  const [sheet, setSheet] = useState<null | "create" | "rename" | "delete" | "folders" | "manage">(null);
   const [folderName, setFolderName] = useState("");
 
   const activeFolder = folders.find((f) => f.id === filter) ?? null;
+  const folderLabel = filter === "all" ? "모든 폴더" : filter === "none" ? DEFAULT_FOLDER : (activeFolder?.name ?? "모든 폴더");
   const q = normalizeQuery(query);
   const shown = scraps
     .filter((s) => (filter === "all" ? true : filter === "none" ? s.folderId === null : s.folderId === filter))
+    .filter((s) => tab === "all" || s.memo.trim().length > 0)
     .filter((s) => !q || [s.title, s.body, s.meta, s.memo].join(" ").toLowerCase().includes(q))
-    .sort((a, b) => sortOrder === "newest" ? b.savedAt.localeCompare(a.savedAt) : a.savedAt.localeCompare(b.savedAt));
+    .sort((a, b) => (newestFirst ? b.savedAt.localeCompare(a.savedAt) : a.savedAt.localeCompare(b.savedAt)));
+  const folderOf = (s: Scrap) => folders.find((f) => f.id === s.folderId)?.name ?? DEFAULT_FOLDER;
 
   return (
     <>
       <header className="app-header">
-        <h1 className="t-heading-md">보관함</h1>
+        <h1 className="text-[20px] leading-[30px] font-bold tracking-[-0.02em]">보관함</h1>
+        <button
+          type="button"
+          onClick={() => {
+            setFolderName("");
+            setSheet("create");
+          }}
+          className="touch-48 t-text font-bold text-ink-2 active:opacity-60"
+        >
+          ＋ 새 폴더
+        </button>
       </header>
-      <main className="flex flex-1 flex-col gap-4 px-5 pt-6 pb-12">
-        <label className="search-field flex h-[52px] items-center gap-2 rounded-md bg-surface px-4 shadow-default">
-          <Search aria-hidden size={24} className="shrink-0 text-ink" />
-          <span className="sr-only">보관함 검색</span>
+
+      <main className="flex flex-1 flex-col px-5 pt-[22px]">
+        <form
+          role="search"
+          onSubmit={(e) => e.preventDefault()}
+          className="flex h-11 items-center gap-2 rounded-md bg-surface pr-3 pl-[13px] focus-within:ring-2 focus-within:ring-ink"
+        >
+          <label htmlFor="library-q" className="sr-only">
+            스크랩과 메모 검색
+          </label>
           <input
+            id="library-q"
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="스크랩·메모 검색"
-            className="h-full flex-1 bg-transparent t-body-md outline-none placeholder:text-ink-3"
+            placeholder="스크랩과 메모 검색"
+            className="h-full min-w-0 flex-1 bg-transparent t-text outline-none focus-visible:outline-none placeholder:text-ink-2"
           />
-        </label>
+          <button type="submit" className="shrink-0 t-text font-bold text-ink-2">
+            검색
+          </button>
+        </form>
 
-        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="폴더">
-          <Chip selected={filter === "all"} onClick={() => setFilter("all")} on="paper" className="shrink-0">
-            전체 {scraps.length}
-          </Chip>
-          <Chip selected={filter === "none"} onClick={() => setFilter("none")} on="paper" className="shrink-0">
-            폴더 없음
-          </Chip>
-          {folders.map((f) => (
-            <Chip key={f.id} selected={filter === f.id} onClick={() => setFilter(f.id)} on="paper" className="shrink-0">
-              {f.name} {scraps.filter((s) => s.folderId === f.id).length}
-            </Chip>
-          ))}
+        <div className="mt-[18px] flex items-center justify-between border-b border-line pb-[18px]">
           <button
             type="button"
-            onClick={() => {
-              setFolderName("");
-              setSheet("create");
-            }}
-            className="flex h-12 shrink-0 items-center gap-1 rounded-md px-3 t-label-md text-link active:bg-neutral-200"
+            aria-haspopup="dialog"
+            onClick={() => setSheet("folders")}
+            className="touch-48 t-item active:opacity-60"
           >
-            <FolderPlus aria-hidden size={18} /> 폴더 만들기
+            {folderLabel}
+            <span aria-hidden>&nbsp;&nbsp;⌄</span>
+          </button>
+          <button type="button" onClick={() => setSheet("manage")} className="touch-48 t-small text-ink-2 active:opacity-60">
+            폴더 관리
           </button>
         </div>
 
-        {activeFolder && (
-          <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setFolderName(activeFolder.name);
-                setSheet("rename");
-              }}
-            >
-              이름 바꾸기
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => setSheet("delete")}>
-              폴더 삭제
-            </Button>
-          </div>
+        <div role="tablist" aria-label="보기" className="grid grid-cols-2 border-b border-line">
+          {(
+            [
+              { id: "all", label: "전체 스크랩" },
+              { id: "memo", label: "메모 있는 자료" },
+            ] as const
+          ).map((t) => {
+            const on = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setTab(t.id)}
+                className={cn("relative h-[62px] pt-1 text-[15px] leading-[22px] tracking-[-0.02em]", on ? "font-bold" : "text-ink-2")}
+              >
+                {t.label}
+                {on && <span aria-hidden className="absolute inset-x-0 -bottom-px h-[3px] bg-ink" />}
+              </button>
+            );
+          })}
+        </div>
+
+        {scraps.length === 0 ? (
+          <p className="py-8 t-text text-ink-2">아직 저장한 자료가 없어요. 기사·사건·타임라인 단계의 ‘스크랩’이나 ‘저장’을 눌러 담아 보세요.</p>
+        ) : shown.length === 0 ? (
+          <p className="py-8 t-text text-ink-2">
+            {q ? "결과가 없어요." : tab === "memo" ? "메모를 남긴 자료가 없어요." : "이 폴더에 담은 자료가 없어요."}
+          </p>
+        ) : (
+          <ul>
+            {shown.map((s) => {
+              const state = s.eventId ? eventStates[s.eventId] : undefined;
+              const changed = s.eventId !== null && (state === undefined || state.status !== "published");
+              const date = itemDate(s);
+              return (
+                <li key={s.id} className="border-b border-line">
+                  <Link href={`/library/${s.id}`} className="flex w-full flex-col pt-[33px] pb-[19px] text-left active:bg-surface">
+                    <span className="flex w-full items-baseline justify-between gap-3">
+                      <span className="t-small text-ink-2">
+                        {SCRAP_KIND_TEXT[s.kind]}
+                        {date && (
+                          <>
+                            <span aria-hidden>&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;</span>
+                            {date}
+                          </>
+                        )}
+                        {changed && <span className="ml-2 font-bold text-ink">· 바뀜</span>}
+                      </span>
+                      <span className="shrink-0 t-tiny text-ink-2">{savedDate(s)} 저장</span>
+                    </span>
+                    <span className="mt-2 text-[16px] leading-6 font-bold tracking-[-0.02em]">
+                      {s.title}
+                      <span aria-hidden>&nbsp;&nbsp;›</span>
+                    </span>
+                    <span className="mt-[7px] line-clamp-1 text-[14px] leading-[21px] tracking-[-0.02em]">
+                      {folderOf(s)}
+                      <span aria-hidden>&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;</span>
+                      {s.memo.trim() || "메모 없음"}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         )}
 
-        {shown.length > 0 && (
-          <label className="flex items-center justify-end gap-2 t-label-sm text-ink-2">
-            저장일 기준
-            <select
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
-              className="h-11 rounded-md bg-surface px-2 t-label-md text-ink"
-            >
-              <option value="newest">최신순</option>
-              <option value="oldest">오래된순</option>
-            </select>
-          </label>
-        )}
-        {scraps.length === 0 ? (
-          <Notice>아직 담은 스크랩이 없어요. 사건·요약 문단·타임라인 단계·기사 카드의 북마크를 눌러 담아 보세요.</Notice>
-        ) : shown.length === 0 ? (
-          <Notice>{q ? "결과가 없어요." : "이 폴더에 담은 스크랩이 없어요."}</Notice>
+        <div className="flex items-center justify-between pt-[52px] pb-6">
+          <button type="button" onClick={() => setNewestFirst((v) => !v)} className="touch-48 t-text font-bold active:opacity-60">
+            {newestFirst ? "최근 저장순" : "오래된 저장순"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSheet(activeFolder ? "delete" : "manage")}
+            className="touch-48 t-small font-bold text-ink-2 active:opacity-60"
+          >
+            폴더 삭제 <span aria-hidden>&nbsp;›</span>
+          </button>
+        </div>
+      </main>
+
+      {/* 폴더 고르기 */}
+      <BottomSheet open={sheet === "folders"} onClose={() => setSheet(null)} title="폴더 고르기">
+        <ul className="flex flex-col">
+          {[
+            { id: "all", name: "모든 폴더", count: scraps.length },
+            { id: "none", name: DEFAULT_FOLDER, count: scraps.filter((s) => s.folderId === null).length },
+            ...folders.map((f) => ({ id: f.id, name: f.name, count: scraps.filter((s) => s.folderId === f.id).length })),
+          ].map((o) => (
+            <li key={o.id}>
+              <button
+                type="button"
+                aria-current={filter === o.id}
+                onClick={() => {
+                  setFilter(o.id);
+                  setSheet(null);
+                }}
+                className={cn("flex h-12 w-full items-center justify-between rounded-md px-3 t-text", filter === o.id && "bg-surface font-bold")}
+              >
+                <span>
+                  {filter === o.id && <span aria-hidden>✓ </span>}
+                  {o.name}
+                </span>
+                <span className="t-small text-ink-2">{o.count}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </BottomSheet>
+
+      {/* 폴더 관리: 이름 바꾸기·삭제할 폴더 고르기 */}
+      <BottomSheet open={sheet === "manage"} onClose={() => setSheet(null)} title="폴더 관리">
+        {folders.length === 0 ? (
+          <p className="t-text text-ink-2">만든 폴더가 없어요. ‘＋ 새 폴더’로 만들 수 있어요.</p>
         ) : (
-          <ul className="flex flex-col gap-3">
-            {shown.map((s) => (
-              <li key={s.id}>
-                <ScrapCard scrap={s} folders={folders} state={s.eventId ? eventStates[s.eventId] : undefined} />
+          <ul className="flex flex-col">
+            {folders.map((f) => (
+              <li key={f.id} className="flex items-center justify-between gap-2 border-b border-line py-1">
+                <span className="min-w-0 flex-1 truncate t-text font-bold">{f.name}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilter(f.id);
+                    setFolderName(f.name);
+                    setSheet("rename");
+                  }}
+                  className="touch-48 h-11 px-2 t-small font-bold text-ink-2"
+                >
+                  이름 바꾸기
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilter(f.id);
+                    setSheet("delete");
+                  }}
+                  className="touch-48 h-11 px-2 t-small font-bold text-ink-2"
+                >
+                  삭제
+                </button>
               </li>
             ))}
           </ul>
         )}
-      </main>
+      </BottomSheet>
 
       <BottomSheet
         open={sheet === "create" || sheet === "rename"}
         onClose={() => setSheet(null)}
-        title={sheet === "rename" ? "폴더 이름 바꾸기" : "폴더 만들기"}
+        title={sheet === "rename" ? "폴더 이름 바꾸기" : "새 폴더"}
       >
         <form
           onSubmit={(e) => {
@@ -180,7 +304,7 @@ function LibraryBody({
           }}
           className="flex flex-col gap-3"
         >
-          <label className="t-label-md text-ink-2" htmlFor="folder-name">
+          <label className="t-small font-bold text-ink-2" htmlFor="folder-name">
             폴더 이름 (30자까지)
           </label>
           <input
@@ -188,154 +312,49 @@ function LibraryBody({
             value={folderName}
             maxLength={30}
             onChange={(e) => setFolderName(e.target.value)}
-            placeholder="예: 삼성 면접 준비"
-            className="h-[52px] rounded-md bg-surface px-4 t-body-md outline-none"
+            placeholder="예: 자율주행 PM 면접"
+            className="h-12 rounded-[9px] bg-surface px-4 t-text outline-none focus-visible:ring-2 focus-visible:ring-ink"
           />
-          <Button type="submit" disabled={!folderName.trim()}>
+          <button type="submit" disabled={!folderName.trim()} className={cn(darkButtonClass, "disabled:opacity-40")}>
             저장
-          </Button>
+          </button>
         </form>
       </BottomSheet>
 
-      <BottomSheet open={sheet === "delete"} onClose={() => setSheet(null)} title={`‘${activeFolder?.name ?? ""}’ 폴더를 지울까요?`}>
-        <p className="mb-5 t-body-sm text-ink-2">
-          폴더 안의 스크랩 {scraps.filter((s) => s.folderId === activeFolder?.id).length}건을 어떻게 할지 골라 주세요.
+      {/* 원본 24 폴더 삭제 확인 */}
+      <BottomSheet open={sheet === "delete"} onClose={() => setSheet(null)} title="폴더 안의 자료는 어떻게 할까요?">
+        <p className="mb-5 t-small text-ink-2">
+          ‘{activeFolder?.name ?? ""}’ 폴더에 스크랩 {scraps.filter((s) => s.folderId === activeFolder?.id).length}건이 남아 있어요.
         </p>
         <div className="flex flex-col gap-2">
-          <Button
+          <button
+            type="button"
             onClick={() => {
               if (activeFolder) deleteFolder(activeFolder.id, "keep");
               setFilter("all");
               setSheet(null);
             }}
+            className={darkButtonClass}
           >
-            폴더만 지우고 스크랩은 남기기
-          </Button>
-          <Button
-            variant="secondary"
+            스크랩 유지하고 폴더만 삭제
+          </button>
+          <button
+            type="button"
             onClick={() => {
               if (activeFolder) deleteFolder(activeFolder.id, "delete");
               setFilter("all");
               setSheet(null);
             }}
+            className={cn(grayButtonClass, "h-12 rounded-md")}
           >
-            스크랩도 함께 지우기
-          </Button>
-          <Button variant="ghost" size="md" onClick={() => setSheet(null)}>
+            폴더와 스크랩 모두 삭제
+          </button>
+          <button type="button" onClick={() => setSheet(null)} className="touch-48 h-11 t-text font-bold text-ink-2">
             취소
-          </Button>
+          </button>
         </div>
       </BottomSheet>
+
     </>
-  );
-}
-
-function ScrapCard({
-  scrap,
-  folders,
-  state,
-}: {
-  scrap: Scrap;
-  folders: Folder[];
-  state: EventStates[string] | undefined;
-}) {
-  const [memo, setMemoText] = useState(scrap.memo);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const eventGone = scrap.eventId !== null && (state === undefined || state.status === "withdrawn");
-
-  return (
-    <article className="flex flex-col gap-3 bg-surface p-4">
-      <div className="flex flex-wrap items-center gap-1.5 t-meta text-ink-3">
-        <span className="shrink-0 whitespace-nowrap rounded-sm bg-neutral-200 px-1.5 t-label-sm leading-6 text-ink">{SCRAP_KIND_TEXT[scrap.kind]}</span>
-        {scrap.aiSummary && <AiBadge />}
-        {scrap.basisDate && <span>{formatDate(scrap.basisDate)} 기준</span>}
-        {scrap.sources.length > 0 && <span className="text-link">{scrap.sources.map((n) => `[${n}]`).join("")}</span>}
-      </div>
-      <div className="flex flex-col gap-1">
-        <h2 className="t-label-lg">{scrap.title}</h2>
-        {scrap.body && <p className="t-body-sm text-ink-2">{scrap.body}</p>}
-        {scrap.meta && <p className="t-meta text-ink-3">{scrap.meta}</p>}
-        <p className="t-meta text-ink-3">저장 {formatDate(scrap.savedAt.slice(0, 10))} · 저장 당시 내용이에요</p>
-      </div>
-
-      {eventGone && (
-        <p role="note" className="rounded-sm bg-highlight-soft px-3 py-2 t-body-sm">
-          저장한 사건이 흐름에서 내려갔어요. 저장한 내용은 그대로 남아 있어요.
-        </p>
-      )}
-      {state?.status === "corrected" && (
-        <p role="note" className="rounded-sm bg-highlight-soft px-3 py-2 t-body-sm">
-          저장한 뒤 사건이 정정되었어요. {state.correctionNote}
-        </p>
-      )}
-
-      <div className="flex flex-wrap gap-x-4">
-        {scrap.eventId && !eventGone && (
-          <Link href={`/events/${scrap.eventId}/related`} className="flex h-12 items-center t-label-md text-link">
-            현재 흐름에서 보기 ›
-          </Link>
-        )}
-        {scrap.articleId && (
-          <Link href={`/articles/${scrap.articleId}`} className="flex h-12 items-center t-label-md text-link">
-            기사 보기 ›
-          </Link>
-        )}
-        {scrap.url && (
-          <a href={scrap.url} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center t-label-md text-link">
-            원문 ↗<span className="sr-only">(새 창)</span>
-          </a>
-        )}
-      </div>
-
-      <label className="flex flex-col gap-1">
-        <span className="t-label-sm text-ink-2">메모</span>
-        <textarea
-          value={memo}
-          maxLength={1000}
-          rows={2}
-          onChange={(e) => setMemoText(e.target.value)}
-          onBlur={() => memo !== scrap.memo && setMemo(scrap.id, memo)}
-          placeholder="면접·자소서에 쓸 포인트를 적어 두세요"
-          className="rounded-md bg-surface p-3 t-body-sm outline-none"
-        />
-      </label>
-
-      <div className="flex items-center justify-between gap-2">
-        <label className="flex items-center gap-2 t-label-sm text-ink-2">
-          폴더
-          <select
-            value={scrap.folderId ?? ""}
-            onChange={(e) => moveScrap(scrap.id, e.target.value || null)}
-            className="h-12 rounded-md bg-surface px-2 t-label-md text-ink"
-          >
-            <option value="">폴더 없음</option>
-            {folders.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {confirmDelete ? (
-          <span className="flex items-center gap-1">
-            <Button variant="secondary" size="sm" onClick={() => setConfirmDelete(false)}>
-              취소
-            </Button>
-            <Button size="sm" onClick={() => removeScrap(scrap.id)}>
-              삭제
-            </Button>
-          </span>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirmDelete(true)}
-            className="flex size-12 items-center justify-center rounded-md text-ink-2 active:bg-neutral-200"
-            aria-label="스크랩 삭제"
-          >
-            <Trash2 aria-hidden size={20} />
-          </button>
-        )}
-      </div>
-    </article>
   );
 }

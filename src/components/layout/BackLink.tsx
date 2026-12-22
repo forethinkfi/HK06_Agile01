@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { readFlowPosition } from "@/store/flowPosition";
 
 /**
@@ -24,9 +23,9 @@ export function BackLink({ href, label, toFlow = false }: { href: string; label:
           router.push(saved);
         }
       }}
-      className="touch-48 flex h-8 min-w-0 items-center gap-2 t-heading-md active:text-action-pressed"
+      className="touch-48 flex min-w-0 items-center gap-3 t-screen active:opacity-60"
     >
-      <ArrowLeft aria-hidden size={24} className="shrink-0" />
+      <span aria-hidden>‹</span>
       <span className="truncate">{label}</span>
     </Link>
   );

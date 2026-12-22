@@ -27,6 +27,11 @@ const buttonVariant: Record<ButtonVariant, string> = {
   /** 노란 배경 + 차콜 글자 (카카오 로그인 등). 흰 글자는 대비가 낮아 쓰지 않는다 */
   highlight: "bg-highlight text-ink shadow-default active:bg-highlight-soft",
 };
+/**
+ * md 44px·sm 32px 은 v1.7 버튼 변형 높이(52px)와 다른 보조 용도 예외다.
+ * 패널·시트·카드 안 보조 행동(취소·닫기·건너뛰기 등)에 쓰고, 터치 영역은 touch-48 로 48px 을 확보한다.
+ * 근거: docs/03-design/design-system-exceptions.md
+ */
 const buttonSize: Record<ButtonSize, string> = {
   lg: "h-[52px] px-4 t-label-lg w-full",
   md: "h-11 px-4 t-label-md",

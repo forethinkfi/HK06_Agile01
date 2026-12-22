@@ -20,7 +20,9 @@ export type ScreenType =
   | "articles"
   | "search"
   | "library"
-  | "my";
+  | "my"
+  | "missed"
+  | "month_articles";
 
 export type EventOrigin = "monthly_list" | "highlights" | "related_flow";
 export type ArticleOrigin = "month_tab" | "timeline_step" | "sources" | "related_flow";

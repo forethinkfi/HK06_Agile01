@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { ChevronRight } from "lucide-react";
 import { PageLoading } from "@/components/layout/PageLoading";
-import { BackLink } from "@/components/layout/BackLink";
-import { ArticleCard } from "@/components/ArticleCard";
+import { TopBar, headerAsideClass } from "@/components/layout/TopBar";
+import { ScrapButton } from "@/components/ui/ScrapButton";
+import { MemberOnly } from "@/components/ui/FlowLogin";
+import { SearchIconLink } from "@/components/wf";
 import { ScreenView, TrackedLink } from "@/components/analytics/Analytics";
-import { Notice } from "@/components/ui";
-import { eventMonth, formatDate, yearMonthLabel } from "@/lib/flow";
-import { safeReturnPath } from "@/lib/http";
-import { getIndustry, getRelated } from "@/services/repository";
+import { shortDate } from "@/lib/home";
+import { getEventDetail, type NumberedArticle } from "@/services/repository";
+import type { TimelineStepKind } from "@/types/domain";
 
-export const metadata: Metadata = { title: "관련 뉴스 흐름" };
+export const metadata: Metadata = { title: "관련 기사" };
+
+const STEP_LABEL: Record<TimelineStepKind, string> = { start: "시작", selected: "이 사건", change: "전개", now: "현재" };
 
 /**
- * 사건 ③ 관련 뉴스 흐름: 관련 기사를 큰 흐름 몇 개로 묶는다. 흐름 사이의 원인 관계는 쓰지 않는다.
- * 월별 화면의 묶음 카드에서 들어오면(from) 같은 흐름의 사건 목록을 먼저 보여주고, 뒤로 가기는 월별 화면으로 간다.
+ * 12 관련 기사 (와이어프레임 v2): 사건의 근거 기사를 타임라인 단계별로 묶는다.
+ * 주소: /events/{id}/related[?step=0] — 단계를 고르면(10 '기사 n건 ›') 그 시점의 근거 기사만.
  */
 export default function RelatedPage({ params, searchParams }: PageProps<"/events/[id]/related">) {
   return (
@@ -26,80 +28,114 @@ export default function RelatedPage({ params, searchParams }: PageProps<"/events
 }
 
 async function Content({ params, searchParams }: Pick<PageProps<"/events/[id]/related">, "params" | "searchParams">) {
-  const { id } = await params;
-  const sp = await searchParams;
-  const related = await getRelated(id);
-  if (!related) notFound();
-  const { event, groups, flowEvents } = related;
-  const industry = await getIndustry(event.industryId);
-  const from = safeReturnPath(sp.from);
-  const fromFlow = Boolean(from) && flowEvents.length > 1;
-  const here = `/events/${event.id}/related${from ? `?from=${encodeURIComponent(from)}` : ""}`;
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const detail = await getEventDetail(id);
+  if (!detail) notFound();
+  const { event, articles } = detail;
+  const byId = new Map(articles.map((a) => [a.article.id, a]));
+
+  const raw = Array.isArray(sp.step) ? sp.step[0] : sp.step;
+  const stepIndex = raw !== undefined && /^\d+$/.test(raw) && Number(raw) < event.timeline.length ? Number(raw) : null;
+
+  // 단계별 묶음. 전체 보기에서는 한 기사가 여러 단계에 걸리면 처음 나온 단계에만 둔다.
+  // 한 단계만 볼 때(?step=)는 그 단계가 인용한 기사를 모두 보여준다 (10 의 '기사 n건'과 같은 수)
+  const placed = new Set<string>();
+  const stepArticles = (ids: string[], dedupe: Set<string>) =>
+    ids.flatMap((aid) => {
+      const a = byId.get(aid);
+      if (!a || dedupe.has(aid)) return [];
+      dedupe.add(aid);
+      return [a];
+    });
+  let groups = event.timeline.map((s, i) => ({
+    key: `step-${i}`,
+    index: i,
+    title: STEP_LABEL[s.kind],
+    articles: stepArticles(s.articleIds, stepIndex === i ? new Set<string>() : placed),
+  }));
+  const rest = articles.filter((a) => !placed.has(a.article.id));
+  if (stepIndex !== null) groups = groups.filter((g) => g.index === stepIndex);
+  else if (rest.length) groups.push({ key: "rest", index: -1, title: "그 밖의 근거", articles: rest });
+  groups = groups.filter((g) => g.articles.length > 0);
+  const count = groups.reduce((n, g) => n + g.articles.length, 0);
+
+  const flowTitle = event.relatedGroups.length === 1 ? event.relatedGroups[0].title : event.title;
+  const here = `/events/${event.id}/related${stepIndex !== null ? `?step=${stepIndex}` : ""}`;
 
   return (
-    <>
+    <MemberOnly next={here}>
       <ScreenView type="related_flow" industryId={event.industryId} />
-      <header className="app-header">
-        <BackLink href={from ?? `/events/${event.id}`} label={from ? "월별 주요 사건" : "사건으로"} />
-      </header>
-      <main className="flex flex-1 flex-col gap-6 px-5 pt-6 pb-12">
-        <div className="flex flex-col gap-1">
-          <p className="t-label-md text-ink-2">
-            {yearMonthLabel(eventMonth(event))} · {industry?.name}
-          </p>
-          <h1 className="t-heading-sm">{fromFlow ? groups[0]?.title ?? event.title : event.title}</h1>
-          <p className="mt-1 t-body-sm text-ink-2">
-            관련 뉴스를 큰 흐름으로 묶었어요. 기사를 누르면 사실·맥락·영향을 볼 수 있어요.
-          </p>
-        </div>
-
-        {flowEvents.length > 1 && (
-          <section className="flex flex-col gap-2" aria-labelledby="flow-events">
-            <h2 id="flow-events" className="t-heading-section">
-              이 흐름의 사건 {flowEvents.length}건
-            </h2>
-            <ul className="flex flex-col gap-3">
-              {flowEvents.map((e) => (
-                <li key={e.id}>
-                  <TrackedLink
-                    href={`/events/${e.id}`}
-                    select={{ kind: "event", id: e.id, origin: "related_flow" }}
-                    aria-current={e.id === event.id && !fromFlow ? "page" : undefined}
-                    className="flex items-center gap-2 bg-surface p-4 active:opacity-70"
-                  >
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="t-meta text-ink-3">{formatDate(e.occurredAt)}</span>
-                      <span className="t-label-lg">{e.title}</span>
-                    </span>
-                    <ChevronRight aria-hidden size={18} className="shrink-0 text-ink-3" />
-                  </TrackedLink>
-                </li>
-              ))}
-            </ul>
-          </section>
+      <TopBar
+        back={{ href: `/events/${event.id}`, label: "관련 기사" }}
+        right={
+          <>
+            <span className={headerAsideClass}>{count}건</span>
+            <SearchIconLink href={`/search?industry=${encodeURIComponent(event.industryId)}`} />
+          </>
+        }
+      />
+      <main className="flex flex-1 flex-col px-5 pt-9">
+        <h1 className="t-screen">{flowTitle}</h1>
+        {stepIndex !== null && (
+          <p className="mt-2 t-small text-ink-2">{groups[0]?.title ?? STEP_LABEL[event.timeline[stepIndex].kind]} 시점의 근거 기사만 보여줘요.</p>
         )}
-
         {groups.length === 0 ? (
-          <Notice>아직 확인된 후속 기사가 없어요.</Notice>
+          <p className="py-8 t-text text-ink-2">아직 연결된 기사가 없어요.</p>
         ) : (
-          groups.map((g, i) => (
-            <section key={g.title} className="flex flex-col gap-2" aria-labelledby={`group-${i}`}>
-              <h2 id={`group-${i}`} className="t-heading-section">
-                {"①②③④⑤⑥⑦⑧⑨"[i] ?? `${i + 1}.`} {g.title}
+          groups.map((g) => (
+            <section key={g.key} aria-labelledby={g.key} className="border-b border-line pt-[47px] pb-[22px] first-of-type:pt-[38px]">
+              <h2 id={g.key} className="t-item-lg">
+                {g.title}
               </h2>
-              <p className="t-body-sm text-ink-2">{g.description}</p>
-              <ul className="flex flex-col gap-3">
+              <ul className="mt-[19px] flex flex-col gap-6">
                 {g.articles.map((a) => (
-                  <li key={a.id}>
-                    <ArticleCard article={a} from={here} select={{ kind: "article", id: a.id, origin: "related_flow", eventId: event.id }} />
-                  </li>
+                  <Item key={a.article.id} a={a} eventId={event.id} from={here} step={stepIndex !== null} />
                 ))}
               </ul>
             </section>
           ))
         )}
-        <p className="t-caption text-ink-3">묶음은 주제별로 모은 것이에요. 묶음 사이의 원인 관계를 뜻하지 않아요.</p>
+        <div className="h-6" />
       </main>
-    </>
+    </MemberOnly>
+  );
+}
+
+function Item({ a, eventId, from, step }: { a: NumberedArticle; eventId: string; from: string; step: boolean }) {
+  const { article } = a;
+  return (
+    <li className="flex flex-col">
+      <TrackedLink
+        href={`/articles/${article.id}?from=${encodeURIComponent(from)}`}
+        select={{ kind: "article", id: article.id, origin: step ? "timeline_step" : "sources", eventId }}
+        className="t-item-md active:opacity-60"
+      >
+        [{a.number}]&nbsp;&nbsp;{article.title}
+        <span aria-hidden>&nbsp;&nbsp;›</span>
+      </TrackedLink>
+      <div className="mt-[19px] flex items-center justify-between gap-3">
+        <span className="t-text text-ink-2">
+          {article.publisher}
+          <span aria-hidden>&nbsp;&nbsp;·&nbsp;&nbsp;</span>
+          {shortDate(article.publishedAt)}
+        </span>
+        <ScrapButton
+          label="스크랩"
+          content={{
+            kind: "article",
+            key: `article:${article.id}`,
+            title: article.title,
+            body: article.fact,
+            meta: `${article.publisher} · ${shortDate(article.publishedAt)}`,
+            eventId: null,
+            articleId: article.id,
+            url: article.url,
+            basisDate: null,
+            aiSummary: article.aiSummary,
+            sources: [a.number],
+          }}
+        />
+      </div>
+    </li>
   );
 }

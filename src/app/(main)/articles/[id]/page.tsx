@@ -2,19 +2,28 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ExternalLink } from "lucide-react";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { BackLink } from "@/components/layout/BackLink";
-import { safeReturnPath } from "@/lib/http";
-import { AiBadge, LabelTag, buttonClass } from "@/components/ui";
+import { FlowEntryLink } from "@/components/FlowEntryLink";
 import { ScrapButton } from "@/components/ui/ScrapButton";
-import { formatDate, yearMonthLabel } from "@/lib/flow";
+import { Rule, SearchIconLink, darkButtonClass } from "@/components/wf";
+import { safeReturnPath } from "@/lib/http";
+import { formatDate, monthLabel } from "@/lib/flow";
 import { getArticleDetail } from "@/services/repository";
 import { ArticleOpenTracker, ScreenView } from "@/components/analytics/Analytics";
 
 export const metadata: Metadata = { title: "기사" };
 
-/** 기사 상세: 제목·매체·발행일, 사실·맥락·영향, 원문 보기, 흐름에서 보기. 기사 본문은 보여주지 않는다 */
+const PARTS = [
+  { key: "fact", title: "사실" },
+  { key: "context", title: "맥락" },
+  { key: "impact", title: "영향" },
+] as const;
+
+/**
+ * 18 기사 상세 (와이어프레임 v2): 산업 / 달 / 사건 경로, 제목·매체·발행일, 사실·맥락·영향, 원문 보기, 흐름에서 보기.
+ * 기사 본문은 보여주지 않는다. 뒤로 가면 들어온 화면(기간·검색어 포함)으로 돌아간다.
+ */
 export default function ArticlePage({ params, searchParams }: PageProps<"/articles/[id]">) {
   return (
     <Suspense fallback={<PageLoading />}>
@@ -23,104 +32,122 @@ export default function ArticlePage({ params, searchParams }: PageProps<"/articl
   );
 }
 
-const PARTS = [
-  { key: "fact", title: "사실" },
-  { key: "context", title: "맥락" },
-  { key: "impact", title: "영향" },
-] as const;
-
 async function Content({ params, searchParams }: PageProps<"/articles/[id]">) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const detail = await getArticleDetail(id);
   if (!detail) notFound();
-  const { article, events, flowEventId } = detail;
+  const { article, events, flowEventId, industryName } = detail;
   const meta = `${article.publisher} · ${formatDate(article.publishedAt)}${article.dateFromArticleKey ? " (기사 키 기준)" : ""}`;
   const hasSummary = PARTS.some((p) => article[p.key]);
+  const flowEvent = events.find((e) => e.id === flowEventId) ?? null;
+  const back = safeReturnPath(sp.from) ?? (flowEventId ? `/events/${flowEventId}` : "/articles");
 
   return (
     <>
       <ScreenView type="article" industryId={article.industryId} />
       <ArticleOpenTracker articleId={article.id} linkedEventIds={events.map((e) => e.id)} />
       <header className="app-header">
-        <BackLink href={safeReturnPath(sp.from) ?? (flowEventId ? `/events/${flowEventId}` : "/home")} label="기사" />
-        <ScrapButton
-          content={{
-            kind: "article",
-            key: `article:${article.id}`,
-            title: article.title,
-            body: article.fact,
-            meta,
-            eventId: null,
-            articleId: article.id,
-            url: article.url,
-            basisDate: null,
-            aiSummary: article.aiSummary,
-            sources: [],
-          }}
-        />
-      </header>
-      <main className="flex flex-1 flex-col gap-5 px-5 pt-6 pb-12">
-        <div className="flex flex-col gap-2">
-          <p className="flex flex-wrap items-center gap-1.5 t-meta text-ink-3">
-            {article.label && <LabelTag label={article.label} />}
-            {meta}
-          </p>
-          <h1 className="t-heading-xs">{article.title}</h1>
+        <BackLink href={back} label="기사 목록" />
+        <div className="flex shrink-0 items-center gap-4">
+          <ScrapButton
+            label="스크랩"
+            content={{
+              kind: "article",
+              key: `article:${article.id}`,
+              title: article.title,
+              body: article.fact,
+              meta,
+              eventId: null,
+              articleId: article.id,
+              url: article.url,
+              basisDate: null,
+              aiSummary: article.aiSummary,
+              sources: [],
+            }}
+          />
+          <SearchIconLink href={`/search?industry=${encodeURIComponent(article.industryId)}`} />
         </div>
+      </header>
+      <main className="flex flex-1 flex-col px-5 pt-6">
+        {flowEvent && (
+          <p className="t-small text-ink-2">
+            {industryName}
+            <span aria-hidden>&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;</span>
+            {monthLabel(flowEvent.month)}
+            <span aria-hidden>&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;</span>
+            {flowEvent.title}
+          </p>
+        )}
+        <h1 className="mt-5 text-[23px] leading-[34px] font-bold tracking-[-0.02em]">{article.title}</h1>
+        <p className="mt-[11px] t-text text-ink-2">
+          {article.publisher}
+          <span aria-hidden>&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;</span>
+          {formatDate(article.publishedAt)}
+          {article.dateFromArticleKey && " (기사 키 기준)"}
+        </p>
+        <Rule className="mt-5" />
 
         {hasSummary ? (
-          <section className="flex flex-col gap-5 bg-surface p-4" aria-label="기사 요약">
-            {article.aiSummary && <AiBadge className="self-start" />}
+          <section aria-label="기사 요약" className="flex flex-col gap-[22px] pt-[22px]">
             {PARTS.map(
               (p) =>
                 article[p.key] && (
-                  <div key={p.key} className="flex flex-col gap-1">
-                    <h2 className="t-label-md text-ink-2">{p.title}</h2>
-                    <p className="t-body-md">{article[p.key]}</p>
+                  <div key={p.key}>
+                    <h2 className="t-item-lg">{p.title}</h2>
+                    <p className="mt-[10px] t-text">{article[p.key]}</p>
                   </div>
                 ),
             )}
+            {article.aiSummary && <p className="t-tiny text-ink-2">AI가 기사로 정리한 요약이에요. 원문으로 확인해 주세요.</p>}
           </section>
         ) : (
-          <p className="rounded-md bg-surface p-4 t-body-sm text-ink-2">이 기사의 사실·맥락·영향 요약은 아직 준비 중이에요.</p>
+          <p className="pt-[22px] t-text text-ink-2">이 기사의 사실·맥락·영향 요약은 아직 준비 중이에요.</p>
         )}
 
-        <div className="flex flex-col gap-2">
-          {article.url ? (
-            <a href={article.url} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")}>
-              원문 보기 <ExternalLink aria-hidden size={18} />
-              <span className="sr-only">(새 창)</span>
-            </a>
-          ) : (
-            <button type="button" disabled className={buttonClass("primary")}>
-              원문 링크 준비 중
-            </button>
-          )}
-          {flowEventId && (
-            <Link href={`/events/${flowEventId}`} className={buttonClass("secondary")}>
-              흐름에서 보기
-            </Link>
-          )}
-        </div>
-
         {events.length > 0 && (
-          <section className="flex flex-col gap-2">
-            <h2 className="t-label-md text-ink-2">이 기사가 근거인 사건</h2>
-            <ul className="flex flex-col gap-3">
+          <details className="group mt-9 border-b border-line">
+            <summary className="flex cursor-pointer list-none items-center justify-between pb-4 [&::-webkit-details-marker]:hidden">
+              <span className="t-item">이 기사가 근거인 사건 {events.length}건</span>
+              <span className="t-small font-bold text-ink-2">
+                <span className="group-open:hidden">펼치기</span>
+                <span className="hidden group-open:inline">접기</span>
+                <span aria-hidden className="ml-2 text-[10px]">
+                  <span className="group-open:hidden">▾</span>
+                  <span className="hidden group-open:inline">▴</span>
+                </span>
+              </span>
+            </summary>
+            <ul className="pb-3">
               {events.map((e) => (
                 <li key={e.id}>
-                  <Link href={`/events/${e.id}`} className="flex items-center justify-between gap-3 bg-surface p-4 active:opacity-70">
-                    <span className="flex flex-col">
-                      <span className="t-meta text-ink-3">{yearMonthLabel(e.month)}</span>
-                      <span className="t-label-md">{e.title}</span>
-                    </span>
-                    {e.number && <span className="t-label-sm text-link">[{e.number}]</span>}
+                  <Link href={`/events/${e.id}`} className="flex min-h-12 items-center gap-3 active:bg-surface">
+                    <span className="w-11 shrink-0 t-small text-ink-2">{monthLabel(e.month)}</span>
+                    <span className="min-w-0 flex-1 t-text font-bold">{e.title}</span>
+                    {e.number && <span className="t-small text-ink-2">[{e.number}]</span>}
                   </Link>
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
         )}
+
+        <div className="mt-5 flex flex-col items-center gap-[13px] pb-6">
+          {article.url ? (
+            <a href={article.url} target="_blank" rel="noopener noreferrer" className={darkButtonClass}>
+              원문 보기 <span aria-hidden>&nbsp;↗</span>
+              <span className="sr-only">(새 창)</span>
+            </a>
+          ) : (
+            <button type="button" disabled className={`${darkButtonClass} opacity-40`}>
+              원문 링크 준비 중
+            </button>
+          )}
+          {flowEventId && (
+            <FlowEntryLink href={`/events/${flowEventId}`} className="touch-48 flex h-12 items-center t-item-md active:opacity-60">
+              흐름에서 보기 <span aria-hidden>&nbsp;›</span>
+            </FlowEntryLink>
+          )}
+        </div>
       </main>
     </>
   );
