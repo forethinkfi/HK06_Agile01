@@ -10,6 +10,7 @@
 | `05-meetings` | 데일리 스크럼 등 회의록 | 매일 |
 | `06-retrospectives` | 스프린트 회고 (KPT) | 스프린트 종료 |
 | `07-release-notes` | 버전별 변경 사항 | 릴리스 시 |
+| `08-research` | 리서치 문서 (`persona`: 페르소나·유저 저니) | 리서치 갱신 시 |
 | `templates` | 위 문서들의 템플릿 | — |
 
 새 문서는 `templates/` 에서 복사해 시작하세요.

@@ -34,7 +34,7 @@ export default function ArticlePage({ params, searchParams }: PageProps<"/articl
 
 async function Content({ params, searchParams }: PageProps<"/articles/[id]">) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const detail = await getArticleDetail(id);
+  const detail = await getArticleDetail(id, Array.isArray(sp.event) ? sp.event[0] : sp.event);
   if (!detail) notFound();
   const { article, events, flowEventId, industryName } = detail;
   const meta = `${article.publisher} · ${formatDate(article.publishedAt)}${article.dateFromArticleKey ? " (기사 키 기준)" : ""}`;
@@ -69,15 +69,18 @@ async function Content({ params, searchParams }: PageProps<"/articles/[id]">) {
         </div>
       </header>
       <main className="flex flex-1 flex-col px-5 pt-6">
-        {flowEvent && (
-          <p className="t-small text-ink-2">
-            {industryName}
-            <span aria-hidden>&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;</span>
-            {monthLabel(flowEvent.month)}
-            <span aria-hidden>&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;</span>
-            {flowEvent.title}
-          </p>
-        )}
+        {/* 연결된 사건이 없으면 산업과 달만 (와이어프레임 '기사 상세 표시 기준') */}
+        <p className="t-small text-ink-2">
+          {industryName}
+          <span aria-hidden>&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;</span>
+          {monthLabel(article.publishedAt.slice(0, 7))}
+          {flowEvent && (
+            <>
+              <span aria-hidden>&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;</span>
+              {flowEvent.title}
+            </>
+          )}
+        </p>
         <h1 className="mt-5 text-[23px] leading-[34px] font-bold tracking-[-0.02em]">{article.title}</h1>
         <p className="mt-[11px] t-text text-ink-2">
           {article.publisher}
@@ -104,7 +107,8 @@ async function Content({ params, searchParams }: PageProps<"/articles/[id]">) {
           <p className="pt-[22px] t-text text-ink-2">이 기사의 사실·맥락·영향 요약은 아직 준비 중이에요.</p>
         )}
 
-        {events.length > 0 && (
+        {/* 사건이 하나면 아래 '흐름에서 보기'와 같은 곳이라 여러 건일 때만 보여준다 */}
+        {events.length > 1 && (
           <details className="group mt-9 border-b border-line">
             <summary className="flex cursor-pointer list-none items-center justify-between pb-4 [&::-webkit-details-marker]:hidden">
               <span className="t-item">이 기사가 근거인 사건 {events.length}건</span>
@@ -143,7 +147,11 @@ async function Content({ params, searchParams }: PageProps<"/articles/[id]">) {
             </button>
           )}
           {flowEventId && (
-            <FlowEntryLink href={`/events/${flowEventId}`} className="touch-48 flex h-12 items-center t-item-md active:opacity-60">
+            <FlowEntryLink
+              href={`/events/${flowEventId}`}
+              select={{ kind: "event", id: flowEventId, origin: "article_detail", flowYear: article.publishedAt.slice(0, 4) }}
+              className="touch-48 flex h-12 items-center t-item-md active:opacity-60"
+            >
               흐름에서 보기 <span aria-hidden>&nbsp;›</span>
             </FlowEntryLink>
           )}

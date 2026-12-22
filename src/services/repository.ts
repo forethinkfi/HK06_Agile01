@@ -24,6 +24,21 @@ export async function getIndustry(id: string) {
   return (await getDataset()).industries.find((i) => i.id === id) ?? null;
 }
 
+/** 처음 보여줄 산업. 데이터 주제가 AI 라서 AI 가 기본이다 */
+export const DEFAULT_INDUSTRY_ID = "ai";
+
+/** 주소의 산업. 없거나 이제 쓰지 않는 id 면 기본 산업, 그것도 없으면 흐름이 있는 첫 산업 */
+export async function getIndustryOrDefault(id?: string | null) {
+  const { industries } = await getDataset();
+  return (
+    industries.find((i) => i.id === id) ??
+    industries.find((i) => i.id === DEFAULT_INDUSTRY_ID) ??
+    industries.find((i) => i.hasFlow) ??
+    industries[0] ??
+    null
+  );
+}
+
 export async function getHighlights(industryId: string) {
   const ds = await getDataset();
   const published = new Set(ds.events.filter((e) => e.status !== "withdrawn").map((e) => e.id));
@@ -122,20 +137,22 @@ export async function getRelated(id: string) {
   };
 }
 
-export async function getArticleDetail(id: string) {
+/** fromEventId: 이 사건의 줄을 눌러 들어왔으면 '흐름에서 보기'도 그 사건으로 */
+export async function getArticleDetail(id: string, fromEventId?: string | null) {
   const ds = await getDataset();
   const article = ds.articles.find((a) => a.id === id);
   if (!article) return null;
-  const events = ds.events
-    .filter((e) => e.status !== "withdrawn" && e.articles.some((l) => l.articleId === id))
+  const linked = ds.events.filter((e) => e.status !== "withdrawn" && e.articles.some((l) => l.articleId === id));
+  const events = linked
     .map((e) => ({ id: e.id, title: e.title, month: eventMonth(e), number: sourceNumbers(e, [id])[0] }));
   // "흐름에서 보기"는 이 기사가 직접 근거인 사건을 우선 고른다
-  const direct = ds.events.find((e) => e.articles.some((l) => l.articleId === id && l.isDirect));
+  const from = linked.find((e) => e.id === fromEventId);
+  const direct = linked.find((e) => e.articles.some((l) => l.articleId === id && l.isDirect));
   return {
     article,
     industryName: ds.industries.find((i) => i.id === article.industryId)?.name ?? "",
     events,
-    flowEventId: direct?.id ?? events[0]?.id ?? null,
+    flowEventId: from?.id ?? direct?.id ?? events[0]?.id ?? null,
   };
 }
 
@@ -154,7 +171,7 @@ export async function getLatestNews(industryId: string, limit = 5) {
   return latestOf(ds.articles, industryId, limit);
 }
 
-/** '전체 기사' 탭: 산업의 기사를 최신순으로 (반도체와 무관한 기사는 뺀다). total 은 더 보기 판단용 */
+/** '전체 기사' 탭: 산업의 기사를 최신순으로 (산업과 무관한 기사는 뺀다). total 은 더 보기 판단용 */
 export async function getArticleList(industryId: string, limit: number) {
   const ds = await getDataset();
   const all = ds.articles

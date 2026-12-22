@@ -7,17 +7,17 @@ import { TopBar, headerAsideClass } from "@/components/layout/TopBar";
 import { DarkButtonLink, Rule, SearchIconLink } from "@/components/wf";
 import { ScreenView } from "@/components/analytics/Analytics";
 import { MemberOnly } from "@/components/ui/FlowLogin";
-import { eventMonth, PERIOD_END, PERIOD_START } from "@/lib/flow";
-import { shortDate } from "@/lib/home";
+import { PERIOD_END, PERIOD_START } from "@/lib/flow";
+import { eventsByMonth, shortDate } from "@/lib/home";
 import { monthParam } from "@/lib/http";
 import { getDataset } from "@/services/dataset";
-import { getIndustry } from "@/services/repository";
+import { getIndustryOrDefault } from "@/services/repository";
 
 export const metadata: Metadata = { title: "월 기사 모아보기" };
 
 /**
  * 17 n월 기사 모아보기 (와이어프레임 v2): 주요 사건이 없는 달에 산업 전체에서 그달 발행한 기사.
- * 주소: /timeline/month?industry=semiconductor&month=2026-05[&sort=old]
+ * 주소: /timeline/month?industry=ai&month=2026-05[&sort=old]
  * '다른 달 선택하기'와 뒤로 가기는 홈의 같은 달 선택 위치로 돌아간다.
  */
 export default function MonthArticlesPage({ searchParams }: PageProps<"/timeline/month">) {
@@ -31,15 +31,13 @@ export default function MonthArticlesPage({ searchParams }: PageProps<"/timeline
 async function Content({ searchParams }: Pick<PageProps<"/timeline/month">, "searchParams">) {
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
-  const industry = await getIndustry(one(sp.industry) ?? "semiconductor");
+  const industry = await getIndustryOrDefault(one(sp.industry));
   const month = monthParam(one(sp.month));
   if (!industry || !month || month < PERIOD_START || month > PERIOD_END) notFound();
   const oldFirst = one(sp.sort) === "old";
 
   const ds = await getDataset();
-  const eventCount = ds.events.filter(
-    (e) => e.industryId === industry.id && e.status !== "withdrawn" && eventMonth(e) === month,
-  ).length;
+  const newsCount = (eventsByMonth(ds.events.filter((e) => e.industryId === industry.id), ds.articles)[month] ?? []).length;
   const articles = ds.articles
     .filter((a) => a.industryId === industry.id && !a.offTopic && a.publishedAt.slice(0, 7) === month)
     .sort((a, b) => (oldFirst ? -1 : 1) * (b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id)));
@@ -73,7 +71,7 @@ async function Content({ searchParams }: Pick<PageProps<"/timeline/month">, "sea
             <span className="sr-only">, 누르면 {oldFirst ? "최신순" : "오래된순"}으로 바꿔요</span>
           </Link>
         </div>
-        {eventCount === 0 && <p className="mt-[22px] t-text text-ink-2">이달에 선정된 주요 뉴스는 없어요.</p>}
+        {newsCount === 0 && <p className="mt-[22px] t-text text-ink-2">이달에 선정된 주요 뉴스는 없어요.</p>}
         <Rule className="mt-9" />
         {articles.length === 0 ? (
           <p className="py-8 t-text text-ink-2">{n}월에 발행된 기사가 없어요.</p>

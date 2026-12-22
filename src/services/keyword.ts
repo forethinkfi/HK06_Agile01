@@ -1,7 +1,7 @@
 import "server-only";
 import { getDataset } from "./dataset";
-import { eventMonth, searchArticles } from "@/lib/flow";
-import { eventDate } from "@/lib/home";
+import { searchArticles } from "@/lib/flow";
+import { eventsByMonth as newsByMonth } from "@/lib/home";
 import { articlesByMonth, keywordInitialMonth, keywordMonths, keywordSummary, matchEvents } from "@/lib/keyword";
 import type { ArticleLite, KeywordEventLite, KeywordSummaryData } from "@/features/search/KeywordViews";
 import type { Article } from "@/types/domain";
@@ -16,16 +16,9 @@ export async function keywordResult(query: string, industryId: string | null, re
   const articles = searchArticles(query, ds.articles, ds.events, industryId);
   const byMonthArticles = articlesByMonth(articles);
   const eventsByMonth: Record<string, KeywordEventLite[]> = {};
-  for (const e of events) {
-    (eventsByMonth[eventMonth(e)] ??= []).push({
-      id: e.id,
-      title: e.title,
-      date: eventDate(e),
-      summary: e.description,
-      industryName: nameOf(e.industryId),
-    });
-  }
-  for (const list of Object.values(eventsByMonth)) list.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  const industryOf = new Map(events.map((e) => [e.id, nameOf(e.industryId)]));
+  for (const [m, list] of Object.entries(newsByMonth(events, ds.articles)))
+    eventsByMonth[m] = list.map((n) => ({ ...n, industryName: industryOf.get(n.id) ?? "" }));
   const months = keywordMonths([...Object.keys(eventsByMonth), ...Object.keys(byMonthArticles)]);
   const initialMonth = keywordInitialMonth(months, Object.keys(eventsByMonth), requestedMonth);
   const s = keywordSummary(events, ds.articles);

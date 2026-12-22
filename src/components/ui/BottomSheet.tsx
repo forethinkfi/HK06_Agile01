@@ -47,7 +47,8 @@ export function BottomSheet({
           skipClose.current = false;
           return;
         }
-        onClose();
+        // 부모가 이미 닫은 시트의 늦은 close 이벤트가, 이어서 연 다른 시트까지 닫지 않게 한다 (폴더 관리 → 삭제)
+        if (open) onClose();
       }}
       onClick={(e) => {
         if (e.target === ref.current) onClose(); // 바깥(배경) 누르면 닫기

@@ -1,14 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
 import { PageLoading } from "@/components/layout/PageLoading";
-import { Button, ButtonLink, Notice } from "@/components/ui";
-import { usePrefs } from "@/store/prefs";
-import { signOut, useSession } from "@/store/session";
+import { TopBar, headerAsideClass } from "@/components/layout/TopBar";
+import { DarkButtonLink, Rule } from "@/components/wf";
+import { readPrefs, savePrefs, usePrefs } from "@/store/prefs";
+import { signOut, useSession, type Provider } from "@/store/session";
 import type { Industry } from "@/types/domain";
 
-/** 하단 탭 '마이': 관심 산업 확인·변경, 로그아웃, 서비스 안내 */
+const PROVIDER_TEXT: Record<Provider, string> = { kakao: "카카오", google: "Google", email: "이메일" };
+
+/** 19 내 설정 (와이어프레임): 구독 산업 삭제·추가, 계정, 로그아웃. 아래에 서비스 안내를 덧붙인다 */
 export function MyView({ industries, analytics }: { industries: Industry[]; analytics: boolean }) {
   const session = useSession();
   const prefs = usePrefs();
@@ -18,56 +20,104 @@ export function MyView({ industries, analytics }: { industries: Industry[]; anal
 
   if (session?.mode !== "member") {
     return (
-      <main className="flex flex-1 flex-col gap-4 px-5 pt-6">
-        <h1 className="t-heading-sm">마이</h1>
-        <Notice>로그인하면 관심 산업과 보관함을 계정에 저장할 수 있어요.</Notice>
-        <ButtonLink href="/login">로그인하기</ButtonLink>
-      </main>
+      <>
+        <TopBar title="내 설정" />
+        <main className="flex flex-1 flex-col px-5 pt-8">
+          <p className="t-item-md">로그인하면 관심 산업을 저장할 수 있어요.</p>
+          <p className="mt-3 t-text text-ink-2">관심 산업과 보관함을 이어서 볼 수 있어요.</p>
+          <DarkButtonLink href="/login" className="mt-8">
+            로그인하기
+          </DarkButtonLink>
+        </main>
+      </>
     );
   }
 
-  const names = prefs.subscriptions
-    .map((s) => industries.find((i) => i.id === s.industryId)?.name)
-    .filter((n): n is string => Boolean(n));
+  const subscribed = prefs.subscriptions.flatMap((s) => industries.filter((i) => i.id === s.industryId));
+
+  function unsubscribe(id: string) {
+    const now = readPrefs();
+    const subscriptions = now.subscriptions.filter((s) => s.industryId !== id);
+    // 보고 있던 산업을 지우면 남은 산업 중 흐름이 있는 곳으로 바꾼다
+    const next = subscriptions.find((s) => industries.some((i) => i.id === s.industryId && i.hasFlow));
+    savePrefs({
+      subscriptions,
+      currentIndustry: now.currentIndustry === id ? (next?.industryId ?? null) : now.currentIndustry,
+    });
+  }
 
   return (
-    <main className="flex flex-1 flex-col gap-6 px-5 pt-6 pb-6">
-      <h1 className="t-heading-sm">마이</h1>
-
-      <section className="flex flex-col gap-3 bg-surface p-4 shadow-default" aria-labelledby="my-interest">
-        <h2 id="my-interest" className="t-label-md text-ink-2">
-          관심 산업
-        </h2>
-        <p className="t-body-md">{names.length ? names.join(", ") : "아직 고른 산업이 없어요."}</p>
-        <ButtonLink href="/onboarding" variant="secondary">
-          관심 산업 바꾸기
-        </ButtonLink>
-      </section>
-
-      <section className="flex flex-col gap-2 bg-surface p-4 shadow-default" aria-labelledby="my-about">
-        <h2 id="my-about" className="t-label-md text-ink-2">
-          서비스 안내
-        </h2>
-        <ul className="flex flex-col gap-1 t-body-sm text-ink-2">
-          <li>기사: 한국경제(한경닷컴) 반도체 기사</li>
-          <li>기간: 2025년 1월 – 2026년 12월</li>
-          <li>사건 요약과 기사 요약은 AI가 근거 기사로 만든 초안이에요. 문장 끝 번호로 근거 기사를 확인할 수 있어요.</li>
-          <li>관심 산업과 보관함은 이 기기에 저장돼요.</li>
-          {analytics && (
-            <li>이용 통계를 위해 Google 애널리틱스를 사용해요. 검색어·메모·기사 내용은 보내지 않아요.</li>
+    <>
+      <TopBar
+        title="내 설정"
+        right={
+          <button
+            type="button"
+            onClick={() => {
+              signOut();
+              router.replace("/articles");
+            }}
+            className={`touch-48 ${headerAsideClass} active:opacity-60`}
+          >
+            로그아웃
+          </button>
+        }
+      />
+      <main className="flex flex-1 flex-col px-5 pt-[34px] pb-8">
+        <section aria-labelledby="my-interest">
+          <h2 id="my-interest" className="t-card">
+            구독 산업
+          </h2>
+          {subscribed.length === 0 ? (
+            <p className="mt-6 border-b border-line pb-4 t-text text-ink-2">아직 고른 산업이 없어요.</p>
+          ) : (
+            <ul className="mt-3">
+              {subscribed.map((i) => (
+                <li key={i.id} className="flex min-h-14 items-center justify-between border-b border-line">
+                  <span className="t-item">{i.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => unsubscribe(i.id)}
+                    aria-label={`${i.name} 구독 삭제`}
+                    className="touch-48 t-small font-bold text-ink-2 active:opacity-60"
+                  >
+                    삭제
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
-        </ul>
-      </section>
+          <DarkButtonLink href="/onboarding" className="mt-9">
+            관심 산업 추가 <span aria-hidden>&nbsp;＋</span>
+          </DarkButtonLink>
+        </section>
 
-      <Button
-        variant="secondary"
-        onClick={() => {
-          signOut();
-          router.replace("/login");
-        }}
-      >
-        <LogOut aria-hidden size={18} /> 로그아웃
-      </Button>
-    </main>
+        <section aria-labelledby="my-account" className="mt-14">
+          <h2 id="my-account" className="t-card">
+            계정
+          </h2>
+          <div className="mt-3 flex min-h-14 items-center justify-between border-b border-line">
+            <span className="t-item">로그인 방법</span>
+            <span className="t-small text-ink-2">{PROVIDER_TEXT[session.provider]}</span>
+          </div>
+        </section>
+
+        <section aria-labelledby="my-about" className="mt-14">
+          <h2 id="my-about" className="pb-4 t-card">
+            서비스 안내
+          </h2>
+          <Rule />
+          <ul className="mt-4 flex flex-col gap-2 t-small text-ink-2">
+            <li>기사: 한국경제(한경닷컴) AI·자율주행 기사</li>
+            <li>기간: 2026년 1월 – 12월</li>
+            <li>사건 요약과 기사 요약은 AI가 근거 기사로 만든 초안이에요. 번호로 근거 기사를 확인할 수 있어요.</li>
+            <li>관심 산업과 보관함은 이 기기에 저장돼요.</li>
+            {analytics && (
+              <li>이용 통계를 위해 Google 애널리틱스를 사용해요. 검색어·메모·기사 내용은 보내지 않아요.</li>
+            )}
+          </ul>
+        </section>
+      </main>
+    </>
   );
 }

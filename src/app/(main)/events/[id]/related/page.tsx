@@ -13,7 +13,7 @@ import type { TimelineStepKind } from "@/types/domain";
 
 export const metadata: Metadata = { title: "관련 기사" };
 
-const STEP_LABEL: Record<TimelineStepKind, string> = { start: "시작", selected: "이 사건", change: "전개", now: "현재" };
+const STEP_LABEL: Record<TimelineStepKind, string> = { start: "발단", selected: "이 사건", change: "전개", now: "현재" };
 
 /**
  * 12 관련 기사 (와이어프레임 v2): 사건의 근거 기사를 타임라인 단계별로 묶는다.

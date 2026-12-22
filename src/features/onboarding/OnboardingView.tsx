@@ -20,7 +20,10 @@ export function OnboardingView({ industries }: { industries: Industry[] }) {
 function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: boolean }) {
   const router = useRouter();
   // 처음 열 때 저장된 설정을 불러온다
-  const [subs, setSubs] = useState<Subscription[]>(() => readPrefs().subscriptions);
+  const [subs, setSubs] = useState<Subscription[]>(() =>
+    // 이제 없는 산업(예전 분류)은 뺀다
+    readPrefs().subscriptions.filter((s) => industries.some((i) => i.id === s.industryId)),
+  );
   const [query, setQuery] = useState("");
 
   const q = query.trim();
@@ -43,7 +46,7 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
       subs.find((s) => industries.find((i) => i.id === s.industryId)?.hasFlow)?.industryId ?? subs[0]?.industryId ?? null;
     const current = stillCurrent ? prefs.currentIndustry : first;
     savePrefs({ subscriptions: subs, currentIndustry: current });
-    // 저장 후 첫 화면은 '산업 흐름'(월별 주요 사건). 흐름이 없는 산업이면 기본(반도체)으로 연다
+    // 저장 후 첫 화면은 '산업 흐름'(월별 주요 사건). 흐름이 없는 산업이면 기본(AI)으로 연다
     const flowIndustry = industries.find((i) => i.id === current)?.hasFlow ? current : null;
     router.push(flowIndustry ? `/timeline?industry=${encodeURIComponent(flowIndustry)}` : "/timeline");
   }
@@ -99,6 +102,7 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
                   >
                     {on && <span aria-hidden>✓&nbsp;</span>}
                     {i.name}
+                    {!i.hasFlow && <span className={cn("ml-2 t-tiny font-normal", on ? "text-white" : "text-ink-2")}>준비 중</span>}
                   </button>
                 </li>
               );

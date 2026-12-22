@@ -56,7 +56,7 @@ export function MissedView({ industry, updates }: { industry: Industry; updates:
   const tabs: { id: Tab; label: string; count: number }[] = [
     { id: "all", label: "전체", count: list.length },
     { id: "new", label: "새 사건", count: fresh },
-    { id: "status", label: "상태 변화", count: changed },
+    { id: "status", label: "사건 변화", count: changed },
   ];
 
   // WAI-ARIA 탭: 방향키·Home·End 로 이동하며 바로 고른다
@@ -159,12 +159,12 @@ export function MissedView({ industry, updates }: { industry: Industry; updates:
           <>
             <div className="pt-[18px]">
               <p className="text-[15px] leading-[22px] font-bold">
-                새 사건 {fresh}건<span aria-hidden>&nbsp;&nbsp;·&nbsp;&nbsp;</span>상태 변화 {changed}건
+                새 사건 {fresh}건<span aria-hidden>&nbsp;&nbsp;·&nbsp;&nbsp;</span>사건 변화 {changed}건
               </p>
               <p className="mt-[3px] t-tiny text-ink-2">기사가 아니라 사건 단위로 보여줘요</p>
             </div>
             {shown.length === 0 ? (
-              <p className="py-8 t-text text-ink-2">이 기간에 {tab === "new" ? "새 사건이" : "상태 변화가"} 없어요.</p>
+              <p className="py-8 t-text text-ink-2">이 기간에 {tab === "new" ? "새 사건이" : "사건 변화가"} 없어요.</p>
             ) : (
               <ul className="mt-[14px] flex flex-col gap-[14px]">
                 {shown.map((u) => (

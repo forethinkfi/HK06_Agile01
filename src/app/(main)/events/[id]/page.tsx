@@ -52,9 +52,12 @@ async function Content({ params, searchParams }: PageProps<"/events/[id]">) {
 
   const steps: TimelineStepView[] = event.timeline.map((s, i) => {
     const nums = [...new Set(s.articleIds)].flatMap((aid) => articleById.get(aid)?.number ?? []);
+    // 기사 한 건으로 된 단계는 기사 제목을 큰 줄로, 단계 설명을 아래 줄로 (10)
+    const headline = nums.length === 1 ? (articles.find((a) => a.number === nums[0])?.article.title ?? null) : null;
     return {
       label: STEP_LABEL[s.kind],
       date: stepDate(s.period),
+      headline,
       text: s.text,
       articleCount: nums.length,
       href: `/events/${event.id}/related?step=${i}`,
@@ -64,7 +67,7 @@ async function Content({ params, searchParams }: PageProps<"/events/[id]">) {
         key: `step:${event.id}:${i}`,
         title: `${event.title} · ${STEP_LABEL[s.kind]}`,
         body: s.text,
-        meta: `${s.period.replace("-", ".")} · 기사 ${nums.length}건`,
+        meta: `${s.period.replaceAll("-", ".")} · 기사 ${nums.length}건`,
         eventId: event.id,
         articleId: null,
         url: null,
@@ -252,6 +255,8 @@ function SummaryBody({
 /** 11 n월 기사만 보기: 그달 기사 요약 + 그달 관련 기사 (번호 · 성격 · 매체 · 날짜, 제목, '기사 보기 ›') */
 function MonthPanel({ detail, monthText }: { detail: EventDetail; monthText: string }) {
   const { event, monthArticles } = detail;
+  // 따로 쓴 월 요약이 없으면 그달 단계 설명을 날짜순으로 보여준다
+  const monthSteps = event.timeline.filter((s) => s.period.length > 7 && s.period.slice(0, 7) === detail.month);
   const summaryNums = event.monthSummary ? monthArticles.map((a) => a.number) : [];
   return (
     <div className="flex flex-col px-5 pt-[34px]">
@@ -263,7 +268,14 @@ function MonthPanel({ detail, monthText }: { detail: EventDetail; monthText: str
           <span className="t-small font-bold text-ink-2">출처 기사 {monthArticles.length}건</span>
         </div>
         <p className="mt-[26px] t-text">
-          {event.monthSummary ?? `${monthText}에 정리된 요약이 아직 없어요.`}
+          {event.monthSummary ??
+            (monthSteps.length === 0
+              ? `${monthText}에 정리된 요약이 아직 없어요.`
+              : monthSteps.map((s, i) => (
+                  <span key={i} className="mb-2 block last:mb-0">
+                    {s.text} {sourceNumbers(event, s.articleIds).map((x) => `[${x}]`).join("")}
+                  </span>
+                )))}
           {summaryNums.length > 0 && <span className="ml-1">{summaryNums.map((n) => `[${n}]`).join("")}</span>}
         </p>
         {event.monthStatus && <p className="mt-3 t-small text-ink-2">{monthText} 당시 · {event.monthStatus}</p>}

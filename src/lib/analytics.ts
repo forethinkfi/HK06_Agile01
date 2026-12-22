@@ -24,8 +24,8 @@ export type ScreenType =
   | "missed"
   | "month_articles";
 
-export type EventOrigin = "monthly_list" | "highlights" | "related_flow";
-export type ArticleOrigin = "month_tab" | "timeline_step" | "sources" | "related_flow";
+export type EventOrigin = "monthly_list" | "highlights" | "related_flow" | "article_detail";
+export type ArticleOrigin = "monthly_list" | "month_tab" | "timeline_step" | "sources" | "related_flow";
 
 type Params = {
   screen_type?: ScreenType;

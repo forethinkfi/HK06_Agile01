@@ -24,7 +24,7 @@
 
 - 위치: `src/app/api/**/route.ts`
 - 모두 `GET`, 인증 없음, JSON 응답
-- 데이터는 `src/services/repository.ts` 를 거쳐 Supabase 에서 읽습니다. 키가 없거나 읽기에 실패하면 저장소 안의 목업 데이터를 씁니다.
+- 데이터는 `src/services/repository.ts` 를 거쳐 Supabase 에서 읽습니다. 키가 없거나 읽기에 실패하면 저장소 안의 대체 데이터(`src/data/fallback/ai.json`, 같은 AI 기사)를 씁니다.
 
 | 메서드·경로 | 하는 일 | 쿼리 | 쓰는 화면 |
 |---|---|---|---|
@@ -44,7 +44,7 @@
 |---|---|
 | `q` | 검색어, 50자까지 |
 | `scope` | `all` 이면 전체 산업, 없으면 산업 하나 |
-| `industryId` | 산업 id, 기본값 `semiconductor` |
+| `industryId` | 산업 id, 기본값 `ai` |
 | `year` | 연도, 쉼표로 여러 개 (2025–2026) |
 | `m` | 달, 쉼표로 여러 개 (01–12). 없으면 고른 해 전체 |
 | `from`, `to` | YYYY-MM 범위 (year 대신 쓸 수 있음) |

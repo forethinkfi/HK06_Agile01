@@ -46,4 +46,6 @@ test("요약은 시간순, 근거는 사건마다 기사 1건", () => {
   assert.equal(s.lines.length, 2);
   assert.ok(s.lines[0].month <= s.lines[1].month);
   assert.ok(s.evidence.length <= 2);
+  // 근거 날짜는 연결한 기사의 발행일이다
+  for (const e of s.evidence) assert.equal(e.date, articles.find((a) => a.id === e.articleId)?.publishedAt);
 });

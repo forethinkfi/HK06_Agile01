@@ -9,7 +9,7 @@ export type IndustryId = string;
 export interface Industry {
   id: IndustryId;
   name: string;
-  /** 월별 흐름 데이터가 있는 산업인지 (MVP는 반도체만) */ // 확장
+  /** 월별 흐름 데이터가 있는 산업인지 */ // 확장
   hasFlow: boolean;
 }
 
@@ -45,7 +45,7 @@ export interface Article {
   impact: string | null;
   /** 요약을 AI가 썼는지 */
   aiSummary: boolean;
-  /** 반도체와 무관한 기사. 키워드 검색 결과에서 뺀다 (사건 화면·기사 화면에는 영향 없음) */
+  /** 산업과 무관한 기사. 키워드 검색 결과에서 뺀다 (사건 화면·기사 화면에는 영향 없음) */
   offTopic?: boolean;
 }
 

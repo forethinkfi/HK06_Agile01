@@ -9,14 +9,14 @@ import { Rule } from "@/components/wf";
 import { ArticleRows, KeywordSummary } from "@/features/search/KeywordViews";
 import { searchHref } from "@/lib/keyword";
 import { monthParam } from "@/lib/http";
-import { getIndustry, listIndustries } from "@/services/repository";
+import { getIndustryOrDefault, listIndustries } from "@/services/repository";
 import { keywordResult } from "@/services/keyword";
 
 export const metadata: Metadata = { title: "관련 기사 모아보기" };
 
 /**
  * 07-F n월 관련 기사 모아보기 (와이어프레임 v2): 키워드와 맞는 그달 기사.
- * 주소: /search/month?q=HBM&industry=semiconductor&month=2026-11. 뒤로 가면 키워드별 흐름의 같은 달로.
+ * 주소: /search/month?q=자율주행&industry=ai&month=2026-11. 뒤로 가면 키워드별 흐름의 같은 달로.
  */
 export default function KeywordMonthPage({ searchParams }: PageProps<"/search/month">) {
   return (
@@ -31,7 +31,7 @@ async function Content({ searchParams }: Pick<PageProps<"/search/month">, "searc
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const q = one(sp.q).trim().slice(0, 50);
   const month = monthParam(one(sp.month) || null);
-  const industry = await getIndustry(one(sp.industry) || "semiconductor");
+  const industry = await getIndustryOrDefault(one(sp.industry));
   if (!q || !month || !industry) notFound();
 
   const scope = (await listIndustries()).some((i) => i.id === one(sp.scope)) ? one(sp.scope) : null;

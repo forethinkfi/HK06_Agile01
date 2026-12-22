@@ -6,7 +6,7 @@ import { listIndustries } from "@/services/repository";
 import { gtmId } from "@/lib/gtm";
 import { ScreenView } from "@/components/analytics/Analytics";
 
-export const metadata: Metadata = { title: "마이" };
+export const metadata: Metadata = { title: "내 설정" };
 
 export default function MyPage() {
   return (

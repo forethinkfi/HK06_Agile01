@@ -203,6 +203,8 @@ export function ReopenSummaryButton() {
 export interface TimelineStepView {
   label: string;
   date: string;
+  /** 큰 줄(기사 제목). 없으면 text 만 큰 줄로 */
+  headline: string | null;
   text: string;
   articleCount: number;
   /** 이 단계의 근거 기사만 보는 12 관련 기사 주소 */
@@ -259,7 +261,10 @@ export function EventTimeline({ steps }: { steps: TimelineStepView[] }) {
                   </Link>
                 </div>
                 <div className="mt-[13px] flex items-start justify-between gap-3">
-                  <p className="text-[17px] leading-[25px] tracking-[-0.02em]">{s.text}</p>
+                  <div className="min-w-0">
+                    <p className="text-[17px] leading-[25px] tracking-[-0.02em]">{s.headline ?? s.text}</p>
+                    {s.headline && <p className="mt-2 t-text text-ink-2">{s.text}</p>}
+                  </div>
                   {saving && <ScrapButton content={s.scrap} label="저장" className="mt-0.5" />}
                 </div>
               </div>

@@ -7,7 +7,7 @@ import { FlowEntryLink } from "@/components/FlowEntryLink";
 import { Rule, TitleRow, grayButtonClass } from "@/components/wf";
 import { Notice } from "@/components/ui";
 import { shortDate } from "@/lib/home";
-import { getArticleList, getIndustry } from "@/services/repository";
+import { getArticleList, getIndustryOrDefault } from "@/services/repository";
 import { ScreenView } from "@/components/analytics/Analytics";
 
 export const metadata: Metadata = { title: "전체 기사" };
@@ -32,7 +32,7 @@ export default function ArticlesPage({ searchParams }: PageProps<"/articles">) {
 async function Content({ searchParams }: Pick<PageProps<"/articles">, "searchParams">) {
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-  const industry = (await getIndustry(one(sp.industry) || "semiconductor")) ?? (await getIndustry("semiconductor"));
+  const industry = await getIndustryOrDefault(one(sp.industry));
   if (!industry) return <Notice>산업 정보를 불러오지 못했어요.</Notice>;
   const n = Math.min(Math.max(Number(one(sp.n)) || PAGE, PAGE), 3000);
   const { articles, total } = await getArticleList(industry.id, n);

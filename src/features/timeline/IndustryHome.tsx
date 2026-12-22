@@ -8,6 +8,7 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { useMemberOnly } from "@/components/ui/FlowLogin";
 import { Chevron, DarkButtonLink, KeywordSearchLink, Rule, TitleRow } from "@/components/wf";
 import { TrackedLink } from "@/components/analytics/Analytics";
+import { newsLink } from "@/features/timeline/newsLink";
 import { ScrollRestorer } from "./FlowClient";
 import { MonthStrip } from "./MonthStrip";
 import { cn } from "@/lib/utils";
@@ -41,14 +42,11 @@ export function IndustryHome({ data }: { data: IndustryHomeData }) {
   const member = useMemberOnly(`/timeline?industry=${encodeURIComponent(data.industry.id)}`);
 
   // 주소에 산업이 없으면 마지막으로 보던 관심 산업으로 연다 (흐름이 있는 산업만)
-  const preferred = prefs?.currentIndustry ?? null;
-  const redirectTo =
-    !data.industryFromUrl &&
-    preferred &&
-    preferred !== data.industry.id &&
-    data.industries.some((i) => i.id === preferred && i.hasFlow)
-      ? preferred
-      : null;
+  // 보던 산업이 없거나 목록에서 빠졌으면 관심 산업 중 첫 번째로
+  const preferred = [prefs?.currentIndustry, ...(prefs?.subscriptions.map((s) => s.industryId) ?? [])].find((id) =>
+    data.industries.some((i) => i.id === id && i.hasFlow),
+  );
+  const redirectTo = !data.industryFromUrl && preferred && preferred !== data.industry.id ? preferred : null;
   useEffect(() => {
     if (member && redirectTo) router.replace(`/timeline?industry=${encodeURIComponent(redirectTo)}`);
   }, [member, redirectTo, router]);
@@ -81,7 +79,8 @@ function Home({ data }: { data: IndustryHomeData }) {
   const events = data.byMonth[month] ?? [];
   const n = Number(month.slice(5, 7));
   const year = month.slice(0, 4);
-  const monthPath = () => `${window.location.pathname}${window.location.search}`;
+  // 기사·사건을 보고 돌아올 주소 (15 '복귀 시 월과 위치 유지')
+  const here = `/timeline?${new URLSearchParams({ industry: industry.id, month }).toString()}`;
 
   return (
     <>
@@ -130,13 +129,12 @@ function Home({ data }: { data: IndustryHomeData }) {
               </DarkButtonLink>
             </div>
           ) : (
-            <ol onClickCapture={() => saveFlowPosition({ ...readFlowPosition(), path: monthPath(), scrollY: window.scrollY })}>
+            <ol onClickCapture={() => saveFlowPosition({ ...readFlowPosition(), path: here, scrollY: window.scrollY })}>
               {events.map((e, i) => (
                 <li key={e.id} className="border-b border-line">
                   {/* 한 줄 (이동준 MVP 관심 산업 홈): 날짜 12 · 제목 14 굵게 · 아래 설명 11 · › */}
                   <TrackedLink
-                    href={`/events/${e.id}`}
-                    select={{ kind: "event", id: e.id, origin: "monthly_list", listPosition: i + 1, flowYear: year }}
+                    {...newsLink(e, here, i, year)}
                     className="flex min-h-16 items-start gap-3 py-[9px] active:bg-surface"
                   >
                     <span className="w-[35px] shrink-0 pt-[3px] t-tiny text-ink-2">{shortDate(e.date)}</span>
@@ -159,7 +157,7 @@ function Home({ data }: { data: IndustryHomeData }) {
   );
 }
 
-/** 헤더: '반도체 산업 흐름 ▾'. 누르면 산업을 바꾸는 바텀시트 */
+/** 헤더: 'AI 산업 흐름 ▾'. 누르면 산업을 바꾸는 바텀시트 */
 function IndustrySwitcher({ industries, current }: { industries: Industry[]; current: Industry }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
@@ -267,7 +265,7 @@ function Missed({ industryId, since, updates }: { industryId: string; since: str
           <>
             새 사건 {fresh}건
             <Dot />
-            상태 변화 {changed}건
+            사건 변화 {changed}건
           </>
         ) : (
           "달라진 사건 없음"

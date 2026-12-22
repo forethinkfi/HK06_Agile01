@@ -4,7 +4,7 @@
  */
 import type { Article, IssueEvent } from "../types/domain.ts";
 import { eventMonth, normalizeQuery, periodMonths } from "./flow.ts";
-import { eventDate } from "./home.ts";
+import { eventDate, leadArticle } from "./home.ts";
 
 /**
  * 키워드 검색 주소 (/search). 서버·화면 양쪽에서 쓴다.
@@ -19,9 +19,6 @@ export function searchHref(industryId: string, q?: string, month?: string, scope
   });
   return `/search?${p.toString()}`;
 }
-
-/** 한 달에 처음 보여줄 주요 사건 수. 나머지는 '나머지 n건 더보기' (07-C·E) */
-export const KEYWORD_EVENTS_FIRST = 3;
 
 /** 키워드가 사건명·설명·월 요약·흐름 제목·타임라인 문장에 모두 들어 있는 게시된 사건 */
 export function matchEvents(query: string, events: IssueEvent[], industryId: string | null): IssueEvent[] {
@@ -75,7 +72,7 @@ export interface KeywordEvidence {
 
 /**
  * 키워드 전체 흐름 요약 (07-B): 맞는 사건을 시간순으로 이어 쓴다.
- * 문장은 사건마다 미리 정리된 요약(월 요약, 없으면 설명)이고, 근거는 사건마다 대표 기사 1건(직접 근거 우선).
+ * 문장은 사건마다 미리 정리된 요약(월 요약, 없으면 설명)이고, 근거는 사건마다 대표 기사 1건(직접 근거 중 최근 기사). 날짜는 그 기사의 발행일.
  */
 export function keywordSummary(
   events: IssueEvent[],
@@ -86,8 +83,8 @@ export function keywordSummary(
   const byId = new Map(articles.map((a) => [a.id, a]));
   const evidence: KeywordEvidence[] = [];
   for (const e of asc) {
-    const link = e.articles.find((l) => l.isDirect && byId.has(l.articleId)) ?? e.articles.find((l) => byId.has(l.articleId));
-    if (link) evidence.push({ date: eventDate(e), title: e.title, articleId: link.articleId });
+    const a = leadArticle(e, byId);
+    if (a) evidence.push({ date: a.publishedAt, title: e.title, articleId: a.id });
   }
   return {
     lines: asc.map((e) => ({ month: eventMonth(e), text: e.monthSummary ?? e.description })),

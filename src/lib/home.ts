@@ -2,12 +2,15 @@
  * 관심 산업 홈(와이어프레임 v2 03·04·08·13~16)과 놓친 소식(05·06) 계산. 순수 함수.
  * 프레임워크 import 가 없어야 node --test 로 바로 검사할 수 있다.
  */
-import type { IssueEvent } from "../types/domain.ts";
+import type { Article, IssueEvent } from "../types/domain.ts";
 import { eventMonth, periodMonths } from "./flow.ts";
 
-/** 홈 목록 한 줄 */
+/** 홈 목록 한 줄: 그달에 나온 사건 소식 하나 */
 export interface MonthEvent {
+  /** 사건 id */
   id: string;
+  /** 누르면 여는 기사 (18 기사 상세). 연결된 기사가 없으면 null → 사건 상세로 */
+  articleId: string | null;
   title: string;
   /** 표시·정렬용 날짜: YYYY-MM-DD, 발생일이 달까지만 있으면 YYYY-MM */
   date: string;
@@ -24,9 +27,11 @@ export interface EventUpdate {
   changedAt: string;
   kind: "new" | "status";
   articleCount: number;
+  /** 사건이 시작된 날 YYYY-MM-DD. 단계 날짜가 달까지만 있으면 null */
+  startedAt: string | null;
 }
 
-export const CHANGE_KIND_TEXT: Record<EventUpdate["kind"], string> = { new: "새 사건", status: "상태 변화" };
+export const CHANGE_KIND_TEXT: Record<EventUpdate["kind"], string> = { new: "새 사건", status: "사건 변화" };
 
 /** 사건 날짜: 발생일을 모르면 보도일, 달까지만 알면 YYYY-MM */
 export function eventDate(e: Pick<IssueEvent, "occurredAt" | "datePrecision" | "reportedAt">): string {
@@ -41,13 +46,56 @@ export function shortDate(date: string): string {
   return `${date.slice(5, 7)}.${date.slice(8, 10)}`;
 }
 
-/** 게시된 사건을 달별로, 달 안에서는 최신순 (산업 홈은 개수 제한 없이 나열) */
-export function eventsByMonth(events: IssueEvent[]): Record<string, MonthEvent[]> {
+/** 단계 날짜가 일까지 있는지 (YYYY-MM-DD) */
+const isDay = (period: string) => period.length > 7;
+
+/** 사건의 대표 기사: 직접 근거 중 사건이 속한 달의 가장 최근 기사, 그달에 없으면 가장 최근 기사 */
+export function leadArticle(e: IssueEvent, byId: Map<string, Article>): Article | null {
+  const pick = (links: IssueEvent["articles"]) => {
+    const list = links
+      .flatMap((l) => byId.get(l.articleId) ?? [])
+      .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id));
+    return list.find((a) => a.publishedAt.slice(0, 7) === eventMonth(e)) ?? list[0] ?? null;
+  };
+  return pick(e.articles.filter((l) => l.isDirect)) ?? pick(e.articles);
+}
+
+/**
+ * 월별 주요 뉴스: 달 안에서는 최신순, 개수 제한 없음 (와이어프레임 03·13~16).
+ * 한 사건이 여러 달에 걸치면 달마다 그달의 마지막 단계를 한 줄씩 보여준다 (9월 발표 → 10월 시범 → 12월 유료화).
+ * 단계 날짜가 달까지만 있는 사건은 사건이 속한 달에 한 줄만 둔다.
+ */
+export function eventsByMonth(events: IssueEvent[], articles: Article[] = []): Record<string, MonthEvent[]> {
+  const byId = new Map(articles.map((a) => [a.id, a]));
   const out: Record<string, MonthEvent[]> = {};
   for (const e of events) {
     if (e.status === "withdrawn") continue;
-    const m = eventMonth(e);
-    (out[m] ??= []).push({ id: e.id, title: e.title, date: eventDate(e), summary: e.description });
+    const months = new Set<string>();
+    const steps = e.timeline.filter((s) => isDay(s.period)).sort((a, b) => a.period.localeCompare(b.period)).reverse();
+    for (const s of steps) {
+      const m = s.period.slice(0, 7);
+      if (months.has(m)) continue;
+      months.add(m);
+      // 단계에 연결된 기사가 없으면 사건 제목으로 두고 사건 상세로 연결한다
+      const article = s.articleIds.flatMap((id) => byId.get(id) ?? [])[0];
+      (out[m] ??= []).push({
+        id: e.id,
+        articleId: article?.id ?? null,
+        title: article?.title ?? e.title,
+        date: s.period,
+        summary: s.text,
+      });
+    }
+    const own = eventMonth(e);
+    if (!months.has(own)) {
+      (out[own] ??= []).push({
+        id: e.id,
+        articleId: leadArticle(e, byId)?.id ?? null,
+        title: e.title,
+        date: eventDate(e),
+        summary: e.description,
+      });
+    }
   }
   for (const list of Object.values(out)) {
     list.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
@@ -77,7 +125,8 @@ export function monthWindow(months: string[], selected: string): (string | null)
 }
 
 /**
- * 놓친 소식 후보. 같은 연관 흐름에 앞선 사건이 있으면 '상태 변화', 정정된 사건도 '상태 변화', 나머지는 '새 사건'.
+ * 놓친 소식 후보. 같은 연관 흐름에 앞선 사건이 있거나 정정된 사건은 '사건 변화', 나머지는 '새 사건'.
+ * 기준일 전에 이미 시작된 사건인지는 updatesSince 에서 본다.
  * 바뀐 날 최신순.
  */
 export function eventUpdates(events: IssueEvent[]): EventUpdate[] {
@@ -88,21 +137,26 @@ export function eventUpdates(events: IssueEvent[]): EventUpdate[] {
       const flow = flowOf(e);
       const hasEarlier =
         flow !== null && live.some((o) => o.id !== e.id && flowOf(o) === flow && eventDate(o) < eventDate(e));
+      const days = e.timeline.filter((s) => isDay(s.period)).sort((a, b) => a.period.localeCompare(b.period));
       return {
         id: e.id,
         title: e.title,
-        summary: e.monthSummary ?? e.description,
+        summary: e.monthSummary ?? days[days.length - 1]?.text ?? e.description,
         changedAt: (e.basisDate || e.reportedAt).slice(0, 10),
         kind: hasEarlier || e.status === "corrected" ? "status" : "new",
         articleCount: e.articles.length,
+        startedAt: days[0]?.period ?? null,
       };
     })
     .sort((a, b) => b.changedAt.localeCompare(a.changedAt) || a.id.localeCompare(b.id));
 }
 
-/** since(YYYY-MM-DD) 이후, today 까지 바뀐 사건만 (since 그날은 이미 봤으니 뺀다. 오늘 뒤의 날짜는 아직 일어나지 않은 일) */
+/** since(YYYY-MM-DD) 이후, today 까지 바뀐 사건만 (since 그날은 이미 봤으니 뺀다. 오늘 뒤의 날짜는 아직 일어나지 않은 일).
+ * since 까지 이미 시작된 사건이면 '사건 변화', 그 뒤에 시작했으면 '새 사건' (와이어프레임 05) */
 export function updatesSince(updates: EventUpdate[], since: string, today?: string): EventUpdate[] {
-  return updates.filter((u) => u.changedAt > since && (!today || u.changedAt <= today));
+  return updates
+    .filter((u) => u.changedAt > since && (!today || u.changedAt <= today))
+    .map((u) => (u.startedAt ? { ...u, kind: u.startedAt <= since ? ("status" as const) : ("new" as const) } : u));
 }
 
 /** 오늘에서 days 일 전 YYYY-MM-DD */

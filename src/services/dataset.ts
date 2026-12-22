@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
-import * as mock from "@/data/mock";
+import fallback from "@/data/fallback/ai.json";
 import type {
   Article,
   Claim,
@@ -17,6 +17,7 @@ import type {
 
 /** 앱이 쓰는 데이터 전체. 사건·기사 수가 작아 한 번에 읽고 메모리에서 계산한다. */
 export interface Dataset {
+  /** mock = 저장소 안의 대체 데이터 (같은 AI 기사) */
   source: "supabase" | "mock";
   industries: Industry[];
   articles: Article[];
@@ -27,7 +28,7 @@ export interface Dataset {
 
 /**
  * Supabase 접속 정보. 서버에서만 읽는다(NEXT_PUBLIC 아님).
- * 값이 없으면 목업 데이터를 쓴다.
+ * 값이 없으면 저장소 안의 대체 데이터(src/data/fallback/ai.json)를 쓴다.
  */
 function supabaseConfig(): { url: string; key: string } | null {
   const url = process.env.SUPABASE_URL;
@@ -42,7 +43,7 @@ export async function getDataset(): Promise<Dataset> {
   } catch (error) {
     // 실패는 캐시하지 않는다: 권한·테이블을 고치면 다음 요청부터 바로 Supabase 를 읽는다.
     // 키는 로그에 남기지 않는다. 테이블·네트워크 오류만 알린다.
-    console.error("[dataset] Supabase 읽기 실패, 목업 데이터로 대신합니다:", (error as Error).message);
+    console.error("[dataset] Supabase 읽기 실패, 저장소 안의 대체 데이터로 대신합니다:", (error as Error).message);
     return mockDataset();
   }
 }
@@ -55,14 +56,7 @@ async function loadSupabaseCached(): Promise<Dataset> {
 }
 
 function mockDataset(): Dataset {
-  return {
-    source: "mock",
-    industries: mock.industries,
-    articles: mock.articles,
-    events: mock.events,
-    highlights: { semiconductor: mock.highlights },
-    recentNewsIds: mock.recentNewsIds,
-  };
+  return { source: "mock", ...(fallback as unknown as Omit<Dataset, "source">) };
 }
 
 // ───────────────────────── Supabase ─────────────────────────

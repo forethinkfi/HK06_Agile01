@@ -2,6 +2,7 @@
 
 import { readJSON, useStored, writeJSON } from "./storage";
 import { prefsArea, readSession } from "./session";
+import { currentIndustryId, currentSubscriptions } from "@/lib/industryId";
 
 /**
  * 관심 산업과 알림 켜기 (API 명세 /me/subscriptions 의 필드 이름을 따른다).
@@ -30,8 +31,8 @@ function validate(v: unknown): Prefs | null {
           !!s && typeof s === "object" && typeof s.industryId === "string" && typeof s.notifyEnabled === "boolean",
       )
     : [];
-  const current = typeof p.currentIndustry === "string" ? p.currentIndustry : null;
-  return { subscriptions: subs, currentIndustry: current };
+  const current = typeof p.currentIndustry === "string" ? currentIndustryId(p.currentIndustry) : null;
+  return { subscriptions: currentSubscriptions(subs), currentIndustry: current };
 }
 
 export function readPrefs(): Prefs {

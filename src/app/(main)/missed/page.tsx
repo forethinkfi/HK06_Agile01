@@ -7,11 +7,11 @@ import { IfMember } from "@/components/ui/FlowLogin";
 import { MissedView } from "@/features/timeline/MissedView";
 import { eventUpdates } from "@/lib/home";
 import { getDataset } from "@/services/dataset";
-import { getIndustry } from "@/services/repository";
+import { getIndustryOrDefault } from "@/services/repository";
 
 export const metadata: Metadata = { title: "놓친 소식" };
 
-/** 05 놓친 소식 전체 · 06 변동 없음 (와이어프레임 v2). 주소: /missed?industry=semiconductor */
+/** 05 놓친 소식 전체 · 06 변동 없음 (와이어프레임 v2). 주소: /missed?industry=ai */
 export default function MissedPage({ searchParams }: PageProps<"/missed">) {
   return (
     <Suspense fallback={<PageLoading />}>
@@ -23,7 +23,7 @@ export default function MissedPage({ searchParams }: PageProps<"/missed">) {
 async function Content({ searchParams }: Pick<PageProps<"/missed">, "searchParams">) {
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
-  const industry = await getIndustry(one(sp.industry) ?? "semiconductor");
+  const industry = await getIndustryOrDefault(one(sp.industry));
   if (!industry) notFound();
   const ds = await getDataset();
   const updates = eventUpdates(ds.events.filter((e) => e.industryId === industry.id));

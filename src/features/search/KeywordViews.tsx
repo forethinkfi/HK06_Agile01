@@ -7,9 +7,9 @@ import { WfSheet } from "@/components/WfSheet";
 import { darkButtonClass, grayButtonClass, Rule } from "@/components/wf";
 import { TrackedLink } from "@/components/analytics/Analytics";
 import { MonthStrip } from "@/features/timeline/MonthStrip";
-import { track } from "@/lib/analytics";
+import { newsLink } from "@/features/timeline/newsLink";
 import { shortDate } from "@/lib/home";
-import { KEYWORD_EVENTS_FIRST, searchHref, type KeywordEvidence } from "@/lib/keyword";
+import { searchHref, type KeywordEvidence } from "@/lib/keyword";
 import { usePrefs } from "@/store/prefs";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +22,9 @@ export interface ArticleLite {
 }
 
 export interface KeywordEventLite {
+  /** 사건 id */
   id: string;
+  articleId: string | null;
   title: string;
   date: string;
   summary: string;
@@ -117,29 +119,21 @@ export interface KeywordFlowData {
   /** 검색 범위 (null = 전체 산업) */
   scope: string | null;
   /** 범위 칩에 쓸 산업 목록 */
-  industries: { id: string; name: string }[];
+  industries: { id: string; name: string; hasFlow: boolean }[];
   query: string;
   months: string[];
   initialMonth: string;
   eventsByMonth: Record<string, KeywordEventLite[]>;
   articleCounts: Record<string, number>;
-  articlesByMonth: Record<string, ArticleLite[]>;
   summary: KeywordSummaryData | null;
 }
 
-/** 한 달 관련 기사는 앞의 몇 건만 보여주고 나머지는 07-F 모아보기로 */
-const MONTH_ARTICLES_SHOWN = 3;
-
 export function KeywordFlow({ data }: { data: KeywordFlowData }) {
   const [month, setMonth] = useState(data.initialMonth);
-  const [expanded, setExpanded] = useState(false);
   const events = data.eventsByMonth[month] ?? [];
-  const articles = data.articlesByMonth[month] ?? [];
   const articleCount = data.articleCounts[month] ?? 0;
   const n = Number(month.slice(5, 7));
   const year = month.slice(0, 4);
-  const shown = expanded ? events : events.slice(0, KEYWORD_EVENTS_FIRST);
-  const hidden = events.length - KEYWORD_EVENTS_FIRST;
   const here = searchHref(data.industryId, data.query, month, data.scope);
   const monthHref = `/search/month?${new URLSearchParams({
     q: data.query,
@@ -150,11 +144,9 @@ export function KeywordFlow({ data }: { data: KeywordFlowData }) {
   // 결과가 여러 해에 걸치면 달 앞에 연도를 붙인다 (월 선택 칸에는 연도가 없다)
   const multiYear = data.months[0]?.slice(0, 4) !== data.months[data.months.length - 1]?.slice(0, 4);
   const monthTitle = multiYear ? `${year}년 ${n}월` : `${n}월`;
-  const otherMonths = data.months.filter((m) => m !== month && (data.eventsByMonth[m]?.length ?? 0) > 0).slice(-3);
 
   function selectMonth(m: string) {
     setMonth(m);
-    setExpanded(false);
     // 고른 달을 주소에 남긴다: 기사를 보고 돌아오면 같은 달 (18 '뒤로 가면 선택한 기간과 검색어 유지')
     const url = new URL(window.location.href);
     url.searchParams.set("month", m);
@@ -184,110 +176,36 @@ export function KeywordFlow({ data }: { data: KeywordFlowData }) {
             <p className="mt-[17px] t-text text-ink-2">
               {articleCount > 0 ? `‘${data.query}’ 관련 기사는 ${articleCount}건 있어요.` : `‘${data.query}’ 관련 기사도 없어요.`}
             </p>
-            {articleCount > 0 && (
-              <Link href={monthHref} className={cn(grayButtonClass, "mt-9 h-12 rounded-md t-item")}>
-                {n}월 관련 기사 모아보기 <span aria-hidden>&nbsp;›</span>
-              </Link>
-            )}
           </div>
         ) : (
-          <>
-            <ol id="keyword-events">
-              {shown.map((e, i) => (
-                <li key={e.id} className="border-b border-line">
-                  <TrackedLink
-                    href={`/events/${e.id}`}
-                    select={{ kind: "event", id: e.id, origin: "monthly_list", listPosition: i + 1, flowYear: year }}
-                    className="flex flex-col pt-[13px] pb-[18px] active:bg-surface"
-                  >
-                    <span className="t-small text-ink-2">
-                      {shortDate(e.date)}
-                      <span aria-hidden>&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;</span>
-                      {e.industryName}
+          <ol>
+            {events.map((e, i) => (
+              <li key={e.id} className="border-b border-line">
+                <TrackedLink
+                  {...newsLink(e, here, i, year)}
+                  className="flex flex-col pt-[13px] pb-[18px] active:bg-surface"
+                >
+                  <span className="t-small text-ink-2">
+                    {shortDate(e.date)}
+                    <span aria-hidden>&nbsp;&nbsp;&nbsp;·&nbsp;&nbsp;&nbsp;</span>
+                    {e.industryName}
+                  </span>
+                  <span className="mt-[9px] flex items-baseline gap-3">
+                    <span className="min-w-0 flex-1 t-item-md">{e.title}</span>
+                    <span aria-hidden className="shrink-0 t-item-lg text-ink-2">
+                      ›
                     </span>
-                    <span className="mt-[9px] flex items-baseline gap-3">
-                      <span className="min-w-0 flex-1 t-item-md">{e.title}</span>
-                      <span aria-hidden className="shrink-0 t-item-lg text-ink-2">
-                        ›
-                      </span>
-                    </span>
-                    {e.summary && <span className="mt-[11px] line-clamp-2 t-small text-ink-2">{e.summary}</span>}
-                  </TrackedLink>
-                </li>
-              ))}
-            </ol>
-            {hidden > 0 && (
-              <button
-                type="button"
-                aria-expanded={expanded}
-                aria-controls="keyword-events"
-                onClick={() => {
-                  if (!expanded)
-                    track("month_events_expand", {
-                      industry_id: data.industryId,
-                      flow_year: year,
-                      event_month: month,
-                      hidden_count: hidden,
-                      hidden_individual_count: hidden,
-                    });
-                  setExpanded((v) => !v);
-                }}
-                className={cn(grayButtonClass, "mt-[10px] h-11 rounded-md")}
-              >
-                {expanded ? (
-                  <>
-                    접기 <span aria-hidden>&nbsp;−</span>
-                  </>
-                ) : (
-                  <>
-                    나머지 {hidden}건 더보기 <span aria-hidden>&nbsp;+</span>
-                  </>
-                )}
-              </button>
-            )}
-
-            {articleCount > 0 && (
-              <section aria-labelledby="keyword-articles-title" className="pt-12">
-                <div className="flex items-baseline justify-between gap-3 pb-[15px]">
-                  <h3 id="keyword-articles-title" className="t-item-lg">
-                    {n}월 관련 기사&nbsp;&nbsp;{articleCount}건
-                  </h3>
-                  <span className="t-small font-bold text-ink-2">최신순</span>
-                </div>
-                <Rule />
-                <ArticleRows articles={articles.slice(0, MONTH_ARTICLES_SHOWN)} from={here} />
-                {articleCount > MONTH_ARTICLES_SHOWN && (
-                  <Link href={monthHref} className={cn(grayButtonClass, "mt-3 h-11 rounded-md")}>
-                    {n}월 관련 기사 모두 보기 <span aria-hidden>&nbsp;›</span>
-                  </Link>
-                )}
-              </section>
-            )}
-          </>
+                  </span>
+                  {e.summary && <span className="mt-[11px] line-clamp-2 t-small text-ink-2">{e.summary}</span>}
+                </TrackedLink>
+              </li>
+            ))}
+          </ol>
         )}
-
-        {otherMonths.length > 0 && (
-          <section aria-labelledby="other-months-title" className="pt-4">
-            <h3 id="other-months-title" className="t-item">
-              다른 달의 소식
-            </h3>
-            <ul className="mt-[7px] grid grid-cols-3 gap-2">
-              {otherMonths.map((m) => (
-                <li key={m}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      selectMonth(m);
-                      window.scrollTo({ top: 0 });
-                    }}
-                    className="flex h-[42px] w-full items-center justify-center rounded-[7px] bg-surface t-text font-bold active:bg-neutral-300"
-                  >
-                    {m.slice(5, 7)}월 <span aria-hidden>&nbsp;›</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+        {articleCount > 0 && (
+          <Link href={monthHref} className={cn(grayButtonClass, "h-12 rounded-md t-item", events.length ? "mt-6" : "mt-9")}>
+            {n}월 관련 기사 모아보기 <span aria-hidden>&nbsp;›</span>
+          </Link>
         )}
       </section>
       <div aria-hidden className="h-6" />
@@ -296,13 +214,15 @@ export function KeywordFlow({ data }: { data: KeywordFlowData }) {
 }
 
 /**
- * 검색 범위 칩 (이동준 MVP 키워드 검색): 전체 산업 + 관심 산업. 101×36, 반경 18, 고른 칩은 검정.
+ * 검색 범위 칩 (이동준 MVP 키워드 검색): 전체 산업 + 흐름이 있는 산업·관심 산업. 101×36, 반경 18, 고른 칩은 검정.
  * 'AI와 자동차를 함께 검색하기'처럼 여러 관심 산업을 한 번에 찾는 게 기본(전체 산업).
  */
 export function ScopeChips({ data }: { data: Pick<KeywordFlowData, "industryId" | "query" | "scope" | "industries"> }) {
   const prefs = usePrefs();
   const subscribed = prefs?.subscriptions.map((s) => s.industryId) ?? [];
-  const ids = [...new Set([...subscribed, data.industryId, ...(data.scope ? [data.scope] : [])])];
+  // 흐름이 있는 산업은 관심 산업이 아니어도 견줘 볼 수 있게 함께 둔다 (07-H AI ↔ 07-I 자동차)
+  const withFlow = data.industries.filter((i) => i.hasFlow).map((i) => i.id);
+  const ids = [...new Set([...withFlow, ...subscribed, data.industryId, ...(data.scope ? [data.scope] : [])])];
   const chips = [
     { id: null, name: "전체 산업" },
     ...ids.flatMap((id) => data.industries.filter((i) => i.id === id)),

@@ -5,18 +5,18 @@ import { PageLoading } from "@/components/layout/PageLoading";
 import { TopBar, headerAsideClass } from "@/components/layout/TopBar";
 import { ScreenView } from "@/components/analytics/Analytics";
 import { MemberOnly } from "@/components/ui/FlowLogin";
-import { Rule } from "@/components/wf";
+import { DarkButtonLink, Rule } from "@/components/wf";
 import { KeywordFlow, KeywordForm, KeywordSummary, ScopeChips } from "@/features/search/KeywordViews";
 import { searchHref } from "@/lib/keyword";
 import { monthParam } from "@/lib/http";
-import { getIndustry, listIndustries } from "@/services/repository";
+import { getIndustryOrDefault, listIndustries } from "@/services/repository";
 import { keywordResult } from "@/services/keyword";
 
 export const metadata: Metadata = { title: "키워드 검색" };
 
 /**
  * 07-A 키워드 입력 · 07 키워드별 흐름 (와이어프레임 v2).
- * 주소: /search?industry=semiconductor[&q=HBM&month=2026-11]. q 가 없으면 입력 화면.
+ * 주소: /search?industry=ai[&q=자율주행&month=2026-11]. q 가 없으면 입력 화면.
  * 산업 홈 검색창이나 화면 위 돋보기에서 들어온다. 산업 흐름 화면이라 회원 전용.
  */
 export default function SearchPage({ searchParams }: PageProps<"/search">) {
@@ -31,14 +31,14 @@ async function Content({ searchParams }: Pick<PageProps<"/search">, "searchParam
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const q = one(sp.q).trim().slice(0, 50);
-  const industry = (await getIndustry(one(sp.industry) || "semiconductor")) ?? (await getIndustry("semiconductor"));
+  const industry = await getIndustryOrDefault(one(sp.industry));
   if (!industry) return null;
   const home = `/timeline?industry=${encodeURIComponent(industry.id)}`;
   // 검색 범위: 주소에 scope(산업)가 있으면 그 산업만, 없으면 전체 산업 (이동준 MVP 'AI와 자동차를 함께 검색하기')
   const industries = await listIndustries();
   const scope = industries.some((i) => i.id === one(sp.scope)) ? one(sp.scope) : null;
   const here = searchHref(industry.id, q || undefined, undefined, scope);
-  const chipData = { industryId: industry.id, query: q, scope, industries: industries.map((i) => ({ id: i.id, name: i.name })) };
+  const chipData = { industryId: industry.id, query: q, scope, industries: industries.map((i) => ({ id: i.id, name: i.name, hasFlow: i.hasFlow })) };
 
   if (!q) {
     return (
@@ -86,9 +86,15 @@ async function Content({ searchParams }: Pick<PageProps<"/search">, "searchParam
       <TopBar
         back={{ href: home, label: "키워드 검색" }}
         right={
-          <Link href={searchHref(industry.id)} className={`touch-48 ${headerAsideClass} active:opacity-60`}>
-            초기화
-          </Link>
+          r.initialMonth ? (
+            <Link href={searchHref(industry.id)} className={`touch-48 ${headerAsideClass} active:opacity-60`}>
+              초기화
+            </Link>
+          ) : (
+            <Link href={home} className={`touch-48 ${headerAsideClass} active:opacity-60`}>
+              취소
+            </Link>
+          )
         }
       />
       <main className="flex flex-1 flex-col">
@@ -104,18 +110,26 @@ async function Content({ searchParams }: Pick<PageProps<"/search">, "searchParam
                 initialMonth: r.initialMonth,
                 eventsByMonth: r.eventsByMonth,
                 articleCounts: r.articleCounts,
-                articlesByMonth: r.articlesByMonth,
                 summary: r.summary,
               }}
             />
           ) : (
             <div className="pt-[19px]" aria-live="polite">
               <ScopeChips data={chipData} />
-              <div className="pt-10" />
-              <p className="t-item-md">‘{q}’와 맞는 사건과 기사가 없어요.</p>
-              <p className="mt-3 t-text text-ink-2">
-                {scope ? "전체 산업으로 넓히거나 " : ""}다른 사건명이나 기업명으로 찾아보세요.
-              </p>
+              {/* 07-G 검색 결과 없음 */}
+              <div className="flex flex-col items-center pt-[58px] text-center">
+                <p className="t-lead">검색 결과가 없어요</p>
+                <p className="mt-[18px] max-w-[260px] t-text text-ink-2">
+                  {scope ? `${industries.find((i) => i.id === scope)?.name} 산업` : "전체 산업"}에서 ‘{q}’와 일치하는 사건이나 기사를 찾지
+                  못했어요.
+                </p>
+                <DarkButtonLink href={searchHref(industry.id, undefined, undefined, scope)} className="mt-[52px]">
+                  다른 키워드로 검색하기
+                </DarkButtonLink>
+                <Link href={home} className="touch-48 mt-7 t-item active:opacity-60">
+                  {industry.name} 산업 홈으로 돌아가기 <span aria-hidden>&nbsp;›</span>
+                </Link>
+              </div>
             </div>
           )}
         </div>

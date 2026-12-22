@@ -14,7 +14,7 @@ import {
   visitHome,
 } from "../../src/lib/home.ts";
 import { events } from "../../src/data/mock/index.ts";
-import type { IssueEvent } from "../../src/types/domain.ts";
+import type { Article, IssueEvent } from "../../src/types/domain.ts";
 
 const base = events[0];
 function ev(id: string, occurredAt: string, extra: Partial<IssueEvent> = {}): IssueEvent {
@@ -39,6 +39,52 @@ test("달별 사건은 최신순, 철회된 사건은 뺀다", () => {
   assert.deepEqual(Object.keys(map).sort(), ["2026-10", "2026-12"]);
 });
 
+const art = (id: string, publishedAt: string): Article => ({
+  id, industryId: "ai", title: `기사 ${id}`, publisher: "한국경제", publishedAt, url: null, label: null,
+  fact: null, context: null, impact: null, aiSummary: true,
+});
+const link = (articleId: string) => ({ articleId, isDirect: true, relevanceNote: null });
+/** 9월 발표 → 10월 두 번 → 12월 유료화처럼 여러 달에 걸친 사건 */
+const shuttle = ev("shuttle", "2026-12-18", {
+  basisDate: "2026-12-18",
+  monthSummary: null,
+  articles: ["s1", "s2", "s3", "s4"].map(link),
+  timeline: [
+    { kind: "start", period: "2026-09-04", text: "계획 발표", articleIds: ["s1"] },
+    { kind: "change", period: "2026-10-02", text: "시범 시작", articleIds: ["s2"] },
+    { kind: "change", period: "2026-10-16", text: "300회 달성", articleIds: ["s3"] },
+    { kind: "now", period: "2026-12-18", text: "유료 운행", articleIds: ["s4"] },
+  ],
+});
+const shuttleArticles = [art("s1", "2026-09-04"), art("s2", "2026-10-02"), art("s3", "2026-10-16"), art("s4", "2026-12-18")];
+
+test("월별 주요 뉴스: 여러 달에 걸친 사건은 달마다 그달의 마지막 단계 한 줄, 기사로 연결", () => {
+  const map = eventsByMonth([shuttle], shuttleArticles);
+  assert.deepEqual(Object.keys(map).sort(), ["2026-09", "2026-10", "2026-12"]);
+  assert.deepEqual(map["2026-10"], [
+    { id: "shuttle", articleId: "s3", title: "기사 s3", date: "2026-10-16", summary: "300회 달성" },
+  ]);
+  // 연결된 기사를 못 찾으면 사건 자체를 그 사건의 달에 둔다
+  assert.deepEqual(eventsByMonth([shuttle], [])["2026-12"].map((e) => [e.title, e.articleId]), [[shuttle.title, null]]);
+});
+
+test("놓친 소식: 기준일 전에 시작된 사건은 사건 변화, 뒤에 시작됐으면 새 사건", () => {
+  const list = eventUpdates([shuttle]);
+  assert.equal(list[0].summary, "유료 운행");
+  assert.deepEqual(updatesSince(list, "2026-12-10").map((u) => u.kind), ["status"]);
+  assert.deepEqual(updatesSince(list, "2026-09-04").map((u) => u.kind), ["status"]);
+  assert.deepEqual(updatesSince(list, "2026-09-01").map((u) => u.kind), ["new"]);
+  assert.deepEqual(updatesSince(list, "2026-12-18"), []);
+  // 정정됐어도 기준일 뒤에 시작한 사건은 새 사건
+  assert.deepEqual(updatesSince(eventUpdates([{ ...shuttle, status: "corrected" }]), "2026-09-01").map((u) => u.kind), ["new"]);
+});
+
+test("월별 주요 뉴스: 그달 마지막 단계에 기사가 없으면 앞 단계로 바꾸지 않고 사건으로 연결", () => {
+  const timeline = shuttle.timeline.map((s) => (s.period === "2026-10-16" ? { ...s, articleIds: [] } : s));
+  const [row] = eventsByMonth([{ ...shuttle, timeline }], shuttleArticles)["2026-10"];
+  assert.deepEqual([row.articleId, row.title, row.date, row.summary], [null, shuttle.title, "2026-10-16", "300회 달성"]);
+});
+
 test("고를 수 있는 달은 이번 달까지", () => {
   const months = selectableMonths("2026-06-15", "2026-01", "2026-12");
   assert.equal(months[months.length - 1], "2026-06");
@@ -58,7 +104,7 @@ test("월 선택 다섯 칸: 끝에서는 빈칸", () => {
   assert.deepEqual(monthWindow(months, "2026-01"), [null, null, "2026-01", "2026-02", "2026-03"]);
 });
 
-test("같은 흐름에 앞선 사건이 있으면 상태 변화, 아니면 새 사건", () => {
+test("같은 흐름에 앞선 사건이 있으면 사건 변화, 아니면 새 사건", () => {
   const flow = [{ title: "계약 검토 AI", description: "", articleIds: [] }];
   const list = eventUpdates([
     ev("start", "2026-09-04", { relatedGroups: flow, basisDate: "2026-09-04" }),
