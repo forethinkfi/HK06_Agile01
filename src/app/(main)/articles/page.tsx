@@ -4,8 +4,8 @@ import Link from "next/link";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { TopBar } from "@/components/layout/TopBar";
 import { FlowEntryLink } from "@/components/FlowEntryLink";
-import { Rule, TitleRow, grayButtonClass } from "@/components/wf";
-import { Notice } from "@/components/ui";
+import { grayButtonClass } from "@/components/wf";
+import { Notice, SectionTitle } from "@/components/ui";
 import { shortDate } from "@/lib/home";
 import { getArticleList, getIndustryOrDefault } from "@/services/repository";
 import { ScreenView } from "@/components/analytics/Analytics";
@@ -41,50 +41,44 @@ async function Content({ searchParams }: Pick<PageProps<"/articles">, "searchPar
 
   return (
     <>
-      <TopBar
-        title="전체 기사"
-        right={
-          <FlowEntryLink href="/onboarding" className="touch-48 t-small font-bold text-ink-2 active:opacity-60">
-            관심 산업 선택
-          </FlowEntryLink>
-        }
-      />
-      <main className="flex flex-1 flex-col px-5 pt-[26px]">
-        <TitleRow as="h2" title="최신 기사" titleClass="t-lead" aside="최신순" />
-        <p className="mt-[14px] max-w-[260px] t-text text-ink-2">
-          편집자 검토 전 기사예요. 월별 흐름은 검토 후 한 달에 한 번 정리해요.
-        </p>
+      <TopBar title="전체 기사" />
+      {/* v1.15 01 전체 기사: 관심 산업 선택 → 최신 기사 소제목 → 산업 흐름 보기 → 뉴스카드 목록 */}
+      <main className="flex flex-1 flex-col px-5 pt-6">
+        <FlowEntryLink href="/onboarding" className={grayButtonClass}>
+          관심 산업 선택
+        </FlowEntryLink>
 
-        <section aria-labelledby="industry-title" className="mt-[34px]">
-          <div className="flex items-center justify-between gap-3 pb-[17px]">
-            <h3 id="industry-title" className="t-item-lg">
-              {industry.name}
-            </h3>
-            <FlowEntryLink href={flowHref} className="touch-48 t-small font-bold text-ink-2 active:opacity-60">
-              {industry.name} 산업 흐름 보기 <span aria-hidden>&nbsp;›</span>
-            </FlowEntryLink>
-          </div>
-          <Rule />
+        <SectionTitle className="mt-6" aside={<span className="t-label-sm text-ink-2">최신순</span>}>
+          최신 기사
+        </SectionTitle>
+        <p className="mt-3 t-body-sm text-ink-2">편집자 검토 전 기사예요. 월별 흐름은 검토 후 한 달에 한 번 정리해요.</p>
+
+        <section aria-labelledby="industry-title" className="mt-6">
+          <h3 id="industry-title" className="t-label-md text-ink-2">
+            {industry.name}
+          </h3>
+          <FlowEntryLink href={flowHref} className={`${grayButtonClass} mt-3`}>
+            {industry.name} 산업 흐름 보기
+          </FlowEntryLink>
           {articles.length === 0 ? (
-            <p className="py-6 t-text text-ink-2">아직 기사가 없어요.</p>
+            <p className="py-6 t-body-sm text-ink-2">아직 기사가 없어요.</p>
           ) : (
-            <ul>
+            <ul className="mt-3 flex flex-col gap-3">
               {articles.map((a) => (
-                <li key={a.id} className="border-b border-line">
+                <li key={a.id}>
+                  {/* 뉴스카드: 흰 직각 카드, 제목 18/700, 오른쪽 정렬 '매체명 · 발행일' */}
                   <Link
                     href={`/articles/${a.id}?from=${encodeURIComponent(here)}`}
-                    className="flex flex-col pt-[23px] pb-[13px] active:bg-surface"
+                    className="flex flex-col gap-2 p-4 paper-card"
                   >
-                    <span className="t-item-lg">{a.title}</span>
-                    {(a.fact ?? a.context) && (
-                      <span className="mt-2 line-clamp-2 t-text">{a.fact ?? a.context}</span>
-                    )}
-                    <span className="mt-[9px] t-small text-ink-2">
-                      {a.publisher}
-                      <span aria-hidden>&nbsp;&nbsp;·&nbsp;&nbsp;</span>
-                      {shortDate(a.publishedAt)}
+                    <span className="t-heading-xs">{a.title}</span>
+                    <span className="self-end t-meta text-ink-3">
+                      {a.publisher} · {shortDate(a.publishedAt)}
                     </span>
                   </Link>
+                  {(a.fact ?? a.context) && (
+                    <p className="mt-2 line-clamp-2 t-body-sm text-ink-2">{a.fact ?? a.context}</p>
+                  )}
                 </li>
               ))}
             </ul>

@@ -118,10 +118,17 @@ export function pickMonth(months: string[], withEvents: string[], requested?: st
   return latest ?? months[months.length - 1];
 }
 
-/** 월 선택 다섯 칸: 가운데가 고른 달, 양옆 두 칸씩. 범위 밖은 null */
-export function monthWindow(months: string[], selected: string): (string | null)[] {
-  const i = months.indexOf(selected);
-  return [-2, -1, 0, 1, 2].map((d) => months[i + d] ?? null);
+/** 짧게 튕겨도 한 달은 넘어가는 거리(px) */
+const FLICK = 24;
+
+/**
+ * 월 선택 띠를 dx(px)만큼 민 뒤 가운데에 올 달의 순서. 오른쪽으로 밀면(+) 이전 달.
+ * 가장 가까운 칸에 맞추고, 반 칸이 안 돼도 FLICK 이상이면 한 칸 넘긴다. 첫 달·마지막 달을 넘지 않는다.
+ */
+export function monthIndexAfterDrag(index: number, dx: number, cell: number, count: number): number {
+  let moved = cell > 0 ? Math.round(Math.abs(dx) / cell) : 0;
+  if (moved === 0 && Math.abs(dx) >= FLICK) moved = 1;
+  return Math.max(0, Math.min(count - 1, dx > 0 ? index - moved : index + moved));
 }
 
 /**
@@ -188,4 +195,30 @@ export function visitHome(record: VisitRecord | null, today: string): { since: s
 export function missedSince(record: VisitRecord | null, today: string): string | null {
   if (!record) return null;
   return record.last < today ? record.last : record.prev;
+}
+
+/** 관심 산업 홈 주소. 없는 값은 주소에 넣지 않는다 (산업이 없으면 기기에 저장된 관심 산업으로 열린다) */
+export function homeHref({ industry, month, more }: { industry?: string | null; month?: string | null; more?: boolean }): string {
+  const q = new URLSearchParams();
+  if (industry) q.set("industry", industry);
+  if (month) q.set("month", month);
+  if (more) q.set("more", "1");
+  return q.size ? `/timeline?${q}` : "/timeline";
+}
+
+/** 관심 산업이 없는 사람이 로그인하면 갈 온보딩 주소. 산업 홈으로 가려던 경우 산업·달·펼침을 함께 넘긴다 */
+export function onboardingHref(next: string): string {
+  const query = next.startsWith("/timeline?") ? next.slice("/timeline".length) : "";
+  return `/onboarding${query}`;
+}
+
+/**
+ * 온보딩을 저장한 뒤 갈 관심 산업 홈. query: 온보딩 주소의 값(로그인 전에 보려던 산업·달·펼침).
+ * 보려던 산업을 고르지 않았으면 달은 버리고 고른 산업(current)의 첫 화면으로 간다.
+ */
+export function afterOnboardingHref(query: string, picked: string[], current: string | null): string {
+  const q = new URLSearchParams(query);
+  const wanted = q.get("industry");
+  if (wanted && !picked.includes(wanted)) return homeHref({ industry: current });
+  return homeHref({ industry: wanted ?? current, month: q.get("month"), more: q.get("more") === "1" });
 }

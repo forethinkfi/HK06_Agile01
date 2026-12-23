@@ -22,6 +22,7 @@ export type ScreenType =
   | "library"
   | "my"
   | "missed"
+  | "briefing"
   | "month_articles";
 
 export type EventOrigin = "monthly_list" | "highlights" | "related_flow" | "article_detail";

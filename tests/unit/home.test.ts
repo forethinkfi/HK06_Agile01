@@ -1,12 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  afterOnboardingHref,
   daysBefore,
   eventDate,
   eventUpdates,
   eventsByMonth,
+  homeHref,
   missedSince,
-  monthWindow,
+  monthIndexAfterDrag,
+  onboardingHref,
   pickMonth,
   selectableMonths,
   shortDate,
@@ -98,10 +101,20 @@ test("처음 달: 주소의 달 → 사건 있는 최근 달 → 마지막 달",
   assert.equal(pickMonth(months, [], null), "2026-03");
 });
 
-test("월 선택 다섯 칸: 끝에서는 빈칸", () => {
-  const months = ["2026-01", "2026-02", "2026-03"];
-  assert.deepEqual(monthWindow(months, "2026-03"), ["2026-01", "2026-02", "2026-03", null, null]);
-  assert.deepEqual(monthWindow(months, "2026-01"), [null, null, "2026-01", "2026-02", "2026-03"]);
+test("월 선택 밀기: 가까운 달에 맞추고 끝을 넘지 않는다", () => {
+  const at = (dx: number, index = 5) => monthIndexAfterDrag(index, dx, 70, 12);
+  assert.equal(at(10), 5); // 조금 움직이면 그대로
+  assert.equal(at(30), 4); // 짧게 튕기면 한 달
+  assert.equal(at(-30), 6);
+  assert.equal(at(23), 5); // 튕기기 문턱 바로 앞뒤
+  assert.equal(at(24), 4);
+  assert.equal(at(-23), 5);
+  assert.equal(at(-24), 6);
+  assert.equal(at(150), 3); // 길게 밀면 여러 달
+  assert.equal(at(-220), 8);
+  assert.equal(at(400, 1), 0);
+  assert.equal(at(-400, 10), 11);
+  assert.equal(monthIndexAfterDrag(3, 0, 0, 12), 3); // 폭을 못 재도 안전
 });
 
 test("같은 흐름에 앞선 사건이 있으면 사건 변화, 아니면 새 사건", () => {
@@ -138,4 +151,27 @@ test("방문 기록: 첫 방문 → 다음 날 방문 → 같은 날 다시", ()
 test("며칠 전 날짜", () => {
   assert.equal(daysBefore("2026-12-22", 7), "2026-12-15");
   assert.equal(daysBefore("2026-01-03", 30), "2025-12-04");
+});
+
+test("홈 주소: 없는 값은 넣지 않는다", () => {
+  assert.equal(homeHref({}), "/timeline");
+  assert.equal(homeHref({ industry: "ai", month: null, more: false }), "/timeline?industry=ai");
+  assert.equal(homeHref({ month: "2026-10", more: true }), "/timeline?month=2026-10&more=1");
+});
+
+test("온보딩을 거쳐도 보려던 산업·달·펼침을 이어서 연다", () => {
+  const href = onboardingHref("/timeline?industry=ai&month=2026-10&more=1");
+  assert.equal(href, "/onboarding?industry=ai&month=2026-10&more=1");
+  const query = href.slice("/onboarding".length);
+  assert.equal(afterOnboardingHref(query, ["auto", "ai"], "auto"), "/timeline?industry=ai&month=2026-10&more=1");
+  // 보려던 산업을 고르지 않았으면 고른 산업의 첫 화면
+  assert.equal(afterOnboardingHref(query, ["auto"], "auto"), "/timeline?industry=auto");
+});
+
+test("온보딩: 산업 홈이 아닌 주소는 넘기지 않고, 주소에 값이 없으면 고른 산업으로 연다", () => {
+  assert.equal(onboardingHref("/timeline"), "/onboarding");
+  assert.equal(onboardingHref("/events/hk-T27?tab=month"), "/onboarding");
+  assert.equal(afterOnboardingHref("", ["ai"], "ai"), "/timeline?industry=ai");
+  assert.equal(afterOnboardingHref("", [], null), "/timeline");
+  assert.equal(afterOnboardingHref("?month=2026-10", ["auto"], "auto"), "/timeline?industry=auto&month=2026-10");
 });

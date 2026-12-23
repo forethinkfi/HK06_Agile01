@@ -18,7 +18,7 @@ export function StorageWarning() {
   }, []);
   if (!notice) return null;
   return (
-    <div role="alert" className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-w-[390px] items-start gap-2 bg-inverse px-5 py-3 text-white">
+    <div role="alert" className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-w-[390px] items-start gap-2 bg-ink px-5 py-3 text-white">
       <p className="flex-1 t-body-sm">
         {notice === "failed"
           ? "이 기기에 저장하지 못했어요. 이 탭을 닫으면 방금 바꾼 내용이 사라질 수 있어요."

@@ -9,7 +9,7 @@ import {
   eventMonth,
   PERIOD_END,
 } from "@/lib/flow";
-import type { Article, EventArticleLink, IssueEvent, TimelineMonth } from "@/types/domain";
+import type { Article, EventArticleLink, Industry, IssueEvent, TimelineMonth } from "@/types/domain";
 
 /**
  * 화면과 내부 API(/api/...)가 함께 쓰는 데이터 읽기.
@@ -28,6 +28,20 @@ export async function getIndustry(id: string) {
 export const DEFAULT_INDUSTRY_ID = "ai";
 
 /** 주소의 산업. 없거나 이제 쓰지 않는 id 면 기본 산업, 그것도 없으면 흐름이 있는 첫 산업 */
+/** 관심 산업 홈의 '전체 산업' (산업 드롭다운 첫 항목). 주소는 ?industry=all */
+export const ALL_INDUSTRIES: Industry = { id: "all", name: "전체", hasFlow: true };
+
+/** 이 산업 범위에 드는지. 전체 산업이면 모든 산업 */
+export function inIndustry(scopeId: string, industryId: string) {
+  return scopeId === ALL_INDUSTRIES.id || scopeId === industryId;
+}
+
+/** 산업 하나, 또는 id 가 'all' 이면 전체 산업 */
+export async function getIndustryScope(id?: string | null) {
+  if (id === ALL_INDUSTRIES.id) return ALL_INDUSTRIES;
+  return getIndustryOrDefault(id);
+}
+
 export async function getIndustryOrDefault(id?: string | null) {
   const { industries } = await getDataset();
   return (
@@ -175,7 +189,7 @@ export async function getLatestNews(industryId: string, limit = 5) {
 export async function getArticleList(industryId: string, limit: number) {
   const ds = await getDataset();
   const all = ds.articles
-    .filter((a) => a.industryId === industryId && !a.offTopic && a.publishedAt.slice(0, 7) <= PERIOD_END)
+    .filter((a) => inIndustry(industryId, a.industryId) && !a.offTopic && a.publishedAt.slice(0, 7) <= PERIOD_END)
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id));
   return { articles: all.slice(0, limit), total: all.length };
 }

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { LABEL_TEXT, type ClaimLabel } from "@/types/domain";
 
 /*
- * 공통 UI. 디자인 시스템 v1.7 기준.
+ * 공통 UI. 디자인 시스템 v1.15 기준.
  * - Hover 없음, 누를 때(active) action-pressed.
  * - 버튼·칩·기사 카드·일반 패널에는 테두리를 쓰지 않는다.
  * - 버튼: 프라이머리 차콜 / CTA 코발트 / 세컨더리 흰색 / 텍스트(투명, text/tertiary). 높이 52·모서리 8·좌우 16.
@@ -19,9 +19,9 @@ const buttonBase =
 const buttonVariant: Record<ButtonVariant, string> = {
   primary:
     "bg-action text-white shadow-default active:bg-action-pressed disabled:bg-action-disabled disabled:text-ink-3",
-  cta: "bg-link text-white shadow-default active:bg-[#2445b8] disabled:bg-action-disabled disabled:text-ink-3",
-  secondary: "bg-surface text-ink shadow-default active:bg-neutral-200 disabled:text-ink-3",
-  ghost: "text-ink-2 active:bg-neutral-200",
+  cta: "bg-link text-white shadow-default active:bg-link-pressed disabled:bg-action-disabled disabled:text-ink-3",
+  secondary: "bg-card text-ink shadow-default active:bg-surface disabled:text-ink-3",
+  ghost: "text-ink-2 active:bg-surface",
   /** 텍스트 버튼: 투명 배경, text/tertiary, 그림자 없음 (건너뛰기 등 보조 행동) */
   text: "text-ink-3 active:text-ink",
   /** 노란 배경 + 차콜 글자 (카카오 로그인 등). 흰 글자는 대비가 낮아 쓰지 않는다 */
@@ -83,7 +83,7 @@ export function Chip({
         "touch-48 h-[46px] whitespace-nowrap rounded-sm px-3 transition-colors",
         selected
           ? "bg-inverse t-label-md text-paper active:bg-action-pressed"
-          : cn("t-body-sm text-ink active:bg-neutral-200", on === "paper" ? "bg-surface shadow-default" : "bg-paper"),
+          : cn("t-body-sm text-ink active:bg-surface", on === "paper" ? "bg-card shadow-default" : "bg-paper"),
         className,
       )}
       {...props}
@@ -181,7 +181,7 @@ export function SourceRefs({ numbers }: { numbers: number[] }) {
 }
 
 /**
- * 액션 가이드 (v1.7 §02): 24×4 코발트 직각 마커 + 12px 간격 + 16/700/26 차콜 문구.
+ * 액션 가이드 (v1.15 §02): 24×4 코발트 직각 마커 + 12px 간격 + 16/700/26 차콜 문구.
  * 다음 행동을 해야 하는 영역이나 산업·섹션 소제목의 시작점에 둔다.
  */
 export function ActionGuide({
@@ -210,16 +210,20 @@ export function SectionTitle({
   children,
   aside,
   marker = true,
+  as,
   id,
+  className,
 }: {
   children: ReactNode;
   aside?: ReactNode;
   marker?: boolean;
+  as?: "h1" | "h2" | "h3" | "p";
   id?: string;
+  className?: string;
 }) {
   return (
-    <div className="relative flex items-center justify-between gap-3">
-      <ActionGuide marker={marker} id={id}>
+    <div className={cn("relative flex items-center justify-between gap-3", className)}>
+      <ActionGuide marker={marker} id={id} as={as}>
         {children}
       </ActionGuide>
       {aside}
@@ -228,7 +232,7 @@ export function SectionTitle({
 }
 
 /** 소제목 오른쪽 코발트 액션 (레이블 + 24px 아이콘, 간격 8px). 예: '월별 흐름' */
-export const sectionActionClass = "touch-48 flex shrink-0 items-center gap-2 t-label-md text-link active:opacity-70";
+export const sectionActionClass = "touch-48 flex shrink-0 items-center gap-2 t-label-sm text-link active:text-link-pressed";
 
 /**
  * 드롭다운 (v1.7: 353×52, 모서리 8, 좌우 16, 흰 배경 + 기본 그림자, 오른쪽 20px chevron-down).
@@ -245,7 +249,7 @@ export function Dropdown({
       type="button"
       aria-haspopup="dialog"
       className={cn(
-        "flex h-[52px] w-full items-center justify-between gap-3 rounded-md bg-surface px-4 t-label-lg text-ink shadow-default active:bg-neutral-200",
+        "flex h-[52px] w-full items-center justify-between gap-3 rounded-md bg-card px-4 t-label-lg text-ink shadow-default active:bg-surface",
         className,
       )}
       {...props}
@@ -275,10 +279,10 @@ export function TitlePanel({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col gap-6 bg-surface p-4 shadow-default", className)}>
+    <div className={cn("flex flex-col gap-6 rounded-md bg-card p-4 shadow-default", className)}>
       <div className="flex items-start justify-between gap-3">
         <h3 className="min-w-0 t-heading-md tracking-[-0.01em]">
-          <span className="hl-underline">{title}</span>
+          {title}
         </h3>
         {count !== undefined && <span className="shrink-0 pt-1 t-label-md text-link">{count}</span>}
       </div>
@@ -294,5 +298,5 @@ export function Divider({ className }: { className?: string }) {
 
 /** 빈 상태·안내 문구 */
 export function Notice({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn("rounded-md bg-surface px-4 py-5 text-center t-body-sm text-ink-2", className)}>{children}</p>;
+  return <p className={cn("rounded-md bg-card px-4 py-5 text-center t-body-sm text-ink-2 shadow-default", className)}>{children}</p>;
 }

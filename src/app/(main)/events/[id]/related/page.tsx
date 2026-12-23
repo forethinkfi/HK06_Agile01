@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { PageLoading } from "@/components/layout/PageLoading";
-import { TopBar, headerAsideClass } from "@/components/layout/TopBar";
+import { TopBar } from "@/components/layout/TopBar";
 import { ScrapButton } from "@/components/ui/ScrapButton";
 import { MemberOnly } from "@/components/ui/FlowLogin";
 import { SearchIconLink } from "@/components/wf";
+import { SectionTitle } from "@/components/ui";
 import { ScreenView, TrackedLink } from "@/components/analytics/Analytics";
 import { shortDate } from "@/lib/home";
 import { getEventDetail, type NumberedArticle } from "@/services/repository";
@@ -69,25 +70,23 @@ async function Content({ params, searchParams }: Pick<PageProps<"/events/[id]/re
         back={{ href: `/events/${event.id}`, label: "관련 기사" }}
         right={
           <>
-            <span className={headerAsideClass}>{count}건</span>
+            <span className="t-label-sm text-link">{count}건</span>
             <SearchIconLink href={`/search?industry=${encodeURIComponent(event.industryId)}`} />
           </>
         }
       />
-      <main className="flex flex-1 flex-col px-5 pt-9">
-        <h1 className="t-screen">{flowTitle}</h1>
+      <main className="flex flex-1 flex-col px-5 pt-6">
+        <h1 className="t-lead">{flowTitle}</h1>
         {stepIndex !== null && (
-          <p className="mt-2 t-small text-ink-2">{groups[0]?.title ?? STEP_LABEL[event.timeline[stepIndex].kind]} 시점의 근거 기사만 보여줘요.</p>
+          <p className="mt-2 t-body-sm text-ink-2">{groups[0]?.title ?? STEP_LABEL[event.timeline[stepIndex].kind]} 시점의 근거 기사만 보여줘요.</p>
         )}
         {groups.length === 0 ? (
-          <p className="py-8 t-text text-ink-2">아직 연결된 기사가 없어요.</p>
+          <p className="mt-8 rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">아직 연결된 기사가 없어요.</p>
         ) : (
           groups.map((g) => (
-            <section key={g.key} aria-labelledby={g.key} className="border-b border-line pt-[47px] pb-[22px] first-of-type:pt-[38px]">
-              <h2 id={g.key} className="t-item-lg">
-                {g.title}
-              </h2>
-              <ul className="mt-[19px] flex flex-col gap-6">
+            <section key={g.key} aria-labelledby={g.key} className="mt-12 first-of-type:mt-8">
+              <SectionTitle id={g.key}>{g.title}</SectionTitle>
+              <ul className="mt-6 flex flex-col gap-3">
                 {g.articles.map((a) => (
                   <Item key={a.article.id} a={a} eventId={event.id} from={here} step={stepIndex !== null} />
                 ))}
@@ -104,20 +103,18 @@ async function Content({ params, searchParams }: Pick<PageProps<"/events/[id]/re
 function Item({ a, eventId, from, step }: { a: NumberedArticle; eventId: string; from: string; step: boolean }) {
   const { article } = a;
   return (
-    <li className="flex flex-col">
+    // 뉴스 카드 '화이트' (v1.15 §10): 흰 패널·모서리 8·안쪽 12, 번호·제목, 매체·날짜와 스크랩
+    <li className="flex flex-col gap-2 rounded-md bg-card p-3 shadow-default">
       <TrackedLink
         href={`/articles/${article.id}?from=${encodeURIComponent(from)}`}
         select={{ kind: "article", id: article.id, origin: step ? "timeline_step" : "sources", eventId }}
-        className="t-item-md active:opacity-60"
+        className="t-heading-section active:text-action-pressed"
       >
-        [{a.number}]&nbsp;&nbsp;{article.title}
-        <span aria-hidden>&nbsp;&nbsp;›</span>
+        <span className="text-link">[{a.number}]</span> {article.title}
       </TrackedLink>
-      <div className="mt-[19px] flex items-center justify-between gap-3">
-        <span className="t-text text-ink-2">
-          {article.publisher}
-          <span aria-hidden>&nbsp;&nbsp;·&nbsp;&nbsp;</span>
-          {shortDate(article.publishedAt)}
+      <div className="flex items-center justify-between gap-3">
+        <span className="t-caption text-ink-2">
+          {article.publisher} · {shortDate(article.publishedAt)}
         </span>
         <ScrapButton
           label="스크랩"

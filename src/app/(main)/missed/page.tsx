@@ -7,7 +7,7 @@ import { IfMember } from "@/components/ui/FlowLogin";
 import { MissedView } from "@/features/timeline/MissedView";
 import { eventUpdates } from "@/lib/home";
 import { getDataset } from "@/services/dataset";
-import { getIndustryOrDefault } from "@/services/repository";
+import { getIndustryScope, inIndustry } from "@/services/repository";
 
 export const metadata: Metadata = { title: "놓친 소식" };
 
@@ -23,10 +23,10 @@ export default function MissedPage({ searchParams }: PageProps<"/missed">) {
 async function Content({ searchParams }: Pick<PageProps<"/missed">, "searchParams">) {
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
-  const industry = await getIndustryOrDefault(one(sp.industry));
+  const industry = await getIndustryScope(one(sp.industry));
   if (!industry) notFound();
   const ds = await getDataset();
-  const updates = eventUpdates(ds.events.filter((e) => e.industryId === industry.id));
+  const updates = eventUpdates(ds.events.filter((e) => inIndustry(industry.id, e.industryId)));
   return (
     <>
       <IfMember>

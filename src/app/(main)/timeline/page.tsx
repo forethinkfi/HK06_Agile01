@@ -7,14 +7,15 @@ import { ScreenView } from "@/components/analytics/Analytics";
 import { IfMember } from "@/components/ui/FlowLogin";
 import { IndustryHome } from "@/features/timeline/IndustryHome";
 import { eventUpdates, eventsByMonth, pickMonth, selectableMonths } from "@/lib/home";
+import { BRIEFING_SIZE, newsAge } from "@/lib/briefing";
 import { seoulToday } from "@/lib/today";
 import { getDataset } from "@/services/dataset";
-import { getIndustryOrDefault, listIndustries } from "@/services/repository";
+import { getArticleList, getIndustryScope, inIndustry, listIndustries } from "@/services/repository";
 
-export const metadata: Metadata = { title: "산업 흐름" };
+export const metadata: Metadata = { title: "월별 뉴스" };
 
 /**
- * 관심 산업 홈 (와이어프레임 v2 03·04·08·13~16). 하단 탭 '산업 흐름'의 첫 화면.
+ * 관심 산업 홈 (와이어프레임 v2 03·04·08·13~16). 하단 탭 '월별 뉴스'의 첫 화면.
  * 주소: /timeline?industry=ai&month=2026-11
  * 달 목록·사건·놓친 소식 후보를 한 번에 내려보내고, 달 바꾸기와 방문 기록은 화면에서 처리한다.
  */
@@ -30,15 +31,17 @@ async function Content({ searchParams }: Pick<PageProps<"/timeline">, "searchPar
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
   const requested = one(sp.industry);
-  const industry = await getIndustryOrDefault(requested);
+  const industry = await getIndustryScope(requested);
   if (!industry) notFound();
 
   const ds = await getDataset();
-  const events = ds.events.filter((e) => e.industryId === industry.id);
+  const events = ds.events.filter((e) => inIndustry(industry.id, e.industryId));
   const byMonth = eventsByMonth(events, ds.articles);
+  const { articles: latest } = await getArticleList(industry.id, BRIEFING_SIZE);
   // 오늘 날짜는 요청마다 읽는다 (프리렌더에 굳히지 않는다)
   await io();
-  const months = selectableMonths(seoulToday());
+  const today = seoulToday();
+  const months = selectableMonths(today);
   const initialMonth = pickMonth(months, Object.keys(byMonth), one(sp.month));
 
   return (
@@ -54,8 +57,11 @@ async function Content({ searchParams }: Pick<PageProps<"/timeline">, "searchPar
           industryFromUrl: requested === industry.id,
           months,
           initialMonth,
+          monthFromUrl: one(sp.month) === initialMonth,
+          initialExpanded: one(sp.more) === "1",
           byMonth,
           updates: eventUpdates(events),
+          news: latest.map((a) => ({ id: a.id, title: a.title, publisher: a.publisher, age: newsAge(a.publishedAt, today) })),
         }}
       />
     </>

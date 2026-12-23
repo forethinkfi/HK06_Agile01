@@ -4,14 +4,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { TopBar, headerAsideClass } from "@/components/layout/TopBar";
-import { DarkButtonLink, Rule, SearchIconLink } from "@/components/wf";
+import { DarkButtonLink, SearchIconLink } from "@/components/wf";
+import { SectionTitle, sectionActionClass } from "@/components/ui";
+import { ChevronDown } from "lucide-react";
 import { ScreenView } from "@/components/analytics/Analytics";
 import { MemberOnly } from "@/components/ui/FlowLogin";
 import { PERIOD_END, PERIOD_START } from "@/lib/flow";
 import { eventsByMonth, shortDate } from "@/lib/home";
 import { monthParam } from "@/lib/http";
 import { getDataset } from "@/services/dataset";
-import { getIndustryOrDefault } from "@/services/repository";
+import { getIndustryScope, inIndustry } from "@/services/repository";
 
 export const metadata: Metadata = { title: "월 기사 모아보기" };
 
@@ -31,15 +33,15 @@ export default function MonthArticlesPage({ searchParams }: PageProps<"/timeline
 async function Content({ searchParams }: Pick<PageProps<"/timeline/month">, "searchParams">) {
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? null;
-  const industry = await getIndustryOrDefault(one(sp.industry));
+  const industry = await getIndustryScope(one(sp.industry));
   const month = monthParam(one(sp.month));
   if (!industry || !month || month < PERIOD_START || month > PERIOD_END) notFound();
   const oldFirst = one(sp.sort) === "old";
 
   const ds = await getDataset();
-  const newsCount = (eventsByMonth(ds.events.filter((e) => e.industryId === industry.id), ds.articles)[month] ?? []).length;
+  const newsCount = (eventsByMonth(ds.events.filter((e) => inIndustry(industry.id, e.industryId)), ds.articles)[month] ?? []).length;
   const articles = ds.articles
-    .filter((a) => a.industryId === industry.id && !a.offTopic && a.publishedAt.slice(0, 7) === month)
+    .filter((a) => inIndustry(industry.id, a.industryId) && !a.offTopic && a.publishedAt.slice(0, 7) === month)
     .sort((a, b) => (oldFirst ? -1 : 1) * (b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id)));
 
   const n = Number(month.slice(5, 7));
@@ -60,37 +62,33 @@ async function Content({ searchParams }: Pick<PageProps<"/timeline/month">, "sea
           </>
         }
       />
-      <main className="flex flex-1 flex-col px-5 pt-8">
-        <div className="flex items-baseline justify-between gap-3">
-          <h1 className="t-group">
-            {industry.name} 산업 기사&nbsp;&nbsp;{articles.length}
-          </h1>
-          <Link href={sortHref} replace scroll={false} className="touch-48 shrink-0 t-small font-bold text-ink-2 active:opacity-60">
-            {oldFirst ? "오래된순" : "최신순"}
-            <span aria-hidden>&nbsp;&nbsp;⌄</span>
+      <main className="flex flex-1 flex-col px-5 pt-6">
+        <SectionTitle
+          as="h1"
+          aside={
+            <Link href={sortHref} replace scroll={false} className={sectionActionClass}>
+              {oldFirst ? "오래된순" : "최신순"}
+              <ChevronDown aria-hidden size={16} />
             <span className="sr-only">, 누르면 {oldFirst ? "최신순" : "오래된순"}으로 바꿔요</span>
-          </Link>
-        </div>
-        {newsCount === 0 && <p className="mt-[22px] t-text text-ink-2">이달에 선정된 주요 뉴스는 없어요.</p>}
-        <Rule className="mt-9" />
+            </Link>
+          }
+        >
+          {industry.name} 산업 기사 {articles.length}건
+        </SectionTitle>
+        {newsCount === 0 && <p className="mt-4 t-body-sm text-ink-2">이달에 선정된 주요 뉴스는 없어요.</p>}
         {articles.length === 0 ? (
-          <p className="py-8 t-text text-ink-2">{n}월에 발행된 기사가 없어요.</p>
+          <p className="mt-8 rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">{n}월에 발행된 기사가 없어요.</p>
         ) : (
-          <ul>
+          <ul className="mt-8 flex flex-col gap-3">
             {articles.map((a) => (
-              <li key={a.id} className="border-b border-line">
+              <li key={a.id}>
                 <Link
                   href={`/articles/${a.id}?from=${encodeURIComponent(here)}`}
-                  className="flex flex-col gap-4 pt-[23px] pb-[41px] active:bg-surface"
+                  className="flex flex-col gap-2 p-4 paper-card"
                 >
-                  <span className="t-item-lg">
-                    {a.title}
-                    <span aria-hidden>&nbsp;&nbsp;›</span>
-                  </span>
-                  <span className="t-text text-ink-2">
-                    {a.publisher}
-                    <span aria-hidden>&nbsp;&nbsp;·&nbsp;&nbsp;</span>
-                    {shortDate(a.publishedAt)}
+                  <span className="t-heading-xs">{a.title}</span>
+                  <span className="self-end t-meta text-ink-3">
+                    {a.publisher} · {shortDate(a.publishedAt)}
                   </span>
                 </Link>
               </li>
@@ -99,7 +97,7 @@ async function Content({ searchParams }: Pick<PageProps<"/timeline/month">, "sea
         )}
         <div aria-hidden className="h-[100px]" />
       </main>
-      <div className="fixed inset-x-0 above-tabbar z-20 mx-auto w-full max-w-[393px] bg-paper px-5 pt-2 pb-[26px]">
+      <div className="fixed inset-x-0 above-tabbar z-20 mx-auto w-full max-w-[393px] bg-paper px-5 pt-2 pb-5">
         <DarkButtonLink href={home}>다른 달 선택하기</DarkButtonLink>
       </div>
     </MemberOnly>

@@ -54,10 +54,10 @@ export function BottomSheet({
         if (e.target === ref.current) onClose(); // 바깥(배경) 누르면 닫기
       }}
       aria-label={title}
-      className="mx-auto mt-auto mb-0 w-full max-w-[390px] rounded-t-xl bg-paper p-0 text-ink backdrop:bg-black/40"
+      className="sheet-slide mx-auto mt-auto mb-0 w-full max-w-[393px] rounded-t-xl bg-card p-0 text-ink backdrop:bg-scrim"
     >
-      <div className="px-5 pt-5 pb-8">
-        <h2 className="mb-4 t-card">{title}</h2>
+      <div className="px-5 pt-6 pb-[calc(24px+env(safe-area-inset-bottom))]">
+        <h2 className="mb-4 t-lead">{title}</h2>
         {children}
       </div>
     </dialog>

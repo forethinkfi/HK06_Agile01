@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheLife } from "next/cache";
+import { cacheLife, io } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import fallback from "@/data/fallback/ai.json";
 import type {
@@ -38,6 +38,8 @@ function supabaseConfig(): { url: string; key: string } | null {
 
 export async function getDataset(): Promise<Dataset> {
   if (!supabaseConfig()) return mockDataset();
+  // 빌드할 때 읽은 데이터를 화면에 굳히지 않는다: 배포 직후나 서버가 다시 켜진 뒤 첫 방문에 예전 산업·기사가 나온다
+  await io();
   try {
     return await loadSupabaseCached();
   } catch (error) {
@@ -67,7 +69,11 @@ const PAGE = 1000;
 
 async function supabaseDataset(): Promise<Dataset> {
   const cfg = supabaseConfig()!;
-  const db = createClient(cfg.url, cfg.key, { auth: { persistSession: false } });
+  const db = createClient(cfg.url, cfg.key, {
+    auth: { persistSession: false },
+    // 응답이 .next/cache 에 남아 다음 배포에서 다시 쓰이지 않게 한다. 캐시는 loadSupabaseCached 하나만 쓴다
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
+  });
 
   /** PostgREST 기본 한도(1000행)를 넘는 테이블도 끝까지 읽는다 */
   async function all(table: string, order: string): Promise<Row[]> {

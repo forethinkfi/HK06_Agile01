@@ -1,10 +1,9 @@
 @import "tailwindcss";
 
 /*
- * 와이어프레임 v2 (Figma '트렌디그 | 전체 30화면', 2026-12-22) 토큰.
- * 화면 겉모습은 와이어프레임을 그대로 따른다: 흰 배경, 회색 톤, Noto Sans KR.
- * 이전 디자인 시스템 v1.7 의 토큰 이름은 그대로 두고 값만 회색 톤으로 바꿨다 (아직 옮기지 않은 화면도 같은 톤으로 보이게).
- * 다크 모드는 없다.
+ * TREND DIG 디자인 시스템 v1.15 (2026-12-22, Editorial Highlight) 토큰.
+ * 화면 배치는 와이어프레임을 따르고, 색·글자·모서리·그림자는 v1.15 값을 쓴다. 다크 모드는 없다.
+ * 예외(대비 때문에 바꾼 값)는 docs/03-design/design-system-exceptions.md 에 적는다.
  */
 @theme {
   /* Semantic — Sentiment. 사실·분석·전망과 섞어 쓰지 않는다 */
@@ -14,45 +13,48 @@
   --color-negative-soft: #ffeeec;
 
   /* Background */
-  --color-paper: #ffffff; /* 화면 배경 */
-  --color-surface: #f3f3f3; /* 회색 채움 (검색창·카드·보조 버튼) */
-  --color-inverse: #222222; /* 검은 버튼 */
+  --color-paper: #f5f5f3; /* background/default 앱 배경 */
+  --color-card: #ffffff; /* background/surface 패널·기사 카드·보조 버튼 */
+  --color-surface: #eaeae8; /* neutral/200: 누르는 중·고른 줄 */
+  --color-inverse: #292d32; /* background/inverse: 차콜 주요 버튼·고른 칩·고른 달 */
 
   /* Text */
-  --color-ink: #222222; /* 본문·제목 */
-  --color-ink-2: #606060; /* 보조 글자 */
-  --color-ink-3: #767676; /* 흐린 글자 (흰 배경 대비 4.5:1) */
-  --color-ink-mid: #636363; /* 월 선택: 바로 옆 달 */
-  --color-ink-faint: #6a6a6a; /* 월 선택: 두 칸 떨어진 달. 와이어프레임 #939393 은 회색 막대(#f3f3f3) 위 대비가 낮아 4.5:1 이상(4.9:1)으로 올렸다 */
+  --color-ink: #292d32; /* text/primary */
+  --color-ink-2: #656a70; /* text/secondary */
+  --color-ink-3: #696e74; /* text/tertiary. 규격 #73777D 는 종이 바탕 대비 4.12:1 이라 4.5:1 을 넘는 값으로 (예외 기록) */
 
   /* Action */
-  --color-action: #222222;
-  --color-action-pressed: #444444;
-  --color-action-disabled: #e1e1e1;
-  --color-link: #222222; /* 와이어프레임에는 파란 링크가 없다 */
-  --color-link-soft: #f3f3f3;
-  --color-link-strong: #222222;
+  --color-action: #292d32; /* action/default */
+  --color-action-pressed: #45494e; /* action/pressed */
+  --color-action-disabled: #dddedc; /* action/disabled */
+  --color-link: #3155d9; /* action/link: 링크·마커·선택 탭·코발트 CTA */
+  --color-link-pressed: #2445b8; /* cobalt/600 */
+  --color-link-soft: #e9eeff; /* cobalt/100 */
+  --color-link-strong: #1e3691; /* cobalt/700 */
 
-  /* Highlight: 회색 선택 배경 */
-  --color-highlight: #e1e1e1;
-  --color-highlight-soft: #f3f3f3;
+  /* Highlight: 노란 형광펜 */
+  --color-highlight: #ffd84d;
+  --color-highlight-soft: #fff3c4;
 
-  /* Neutral */
-  --color-neutral-200: #f3f3f3;
-  --color-neutral-300: #e1e1e1;
-  --color-neutral-400: #b5b5b5;
-  --color-neutral-500: #8a8a8a;
-  --color-line: #d7d7d7; /* 구분선 1px */
-  --color-line-strong: #dadada; /* 카드 테두리 */
+  /* Neutral (primitive) */
+  --color-neutral-200: #eaeae8;
+  --color-neutral-300: #dddedc;
+  --color-neutral-400: #b5b7ba;
+  --color-neutral-500: #898d92;
+  --color-line: #cccccc; /* border/default 내용 구분 1px */
+  --color-line-strong: #cccccc; /* 알약·접기 테두리 (제목 구분 2px 차콜은 border-ink) */
+  --color-card-line: transparent; /* v1.15: 카드·패널은 테두리 없음 */
+  --color-sheet: #eaeae8;
+  --color-scrim: #292d3261; /* 하단 시트 딤: text/primary 38% */
 
   /* Radius */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-sm: 4px; /* 칩·태그 */
+  --radius-md: 8px; /* 버튼·검색창·드롭다운·뉴스 흐름 카드 */
+  --radius-lg: 12px; /* 기능성 패널 */
+  --radius-xl: 16px; /* 모달·바텀시트 */
 
-  /* Shadow: 와이어프레임은 평면이라 그림자를 쓰지 않는다 */
-  --shadow-default: 0 0 #0000;
+  /* Shadow: shadow/default — 코발트 5% */
+  --shadow-default: 0 2px 8px 0 #3155d90d;
 
   /* Font */
   --font-heading: "Noto Sans KR", system-ui, sans-serif;
@@ -61,76 +63,72 @@
 }
 
 /*
- * 와이어프레임 v2 글자 크기. 모두 자간 -2%.
- * 화면 제목 19 · 큰 제목 22 · 묶음 제목 21 · 카드 제목 18 · 기사 제목 17 · 소제목 16 · 목록 제목 15 · 본문 14 · 보조 13 · 작은 글자 12 · 태그 11
+ * 화면 글자 크기. 이름은 와이어프레임 시절 것이고 값은 v1.15 등록 텍스트 스타일이다.
+ * t-screen heading/medium 24 · t-lead·t-group heading/small 20 · t-card·t-item-lg heading/xsmall 18
+ * t-item-md·t-item heading/section 16 · t-text body/small 14 · t-small·t-tiny metadata 12 · t-tag label/small 12
  */
 @utility t-screen {
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 28px;
-  letter-spacing: -0.02em;
-}
-@utility t-lead {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
   line-height: 32px;
   letter-spacing: -0.02em;
 }
-@utility t-group {
-  font-size: 21px;
+@utility t-lead {
+  font-size: 20px;
   font-weight: 700;
-  line-height: 31px;
-  letter-spacing: -0.02em;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+}
+@utility t-group {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 32px;
+  letter-spacing: -0.01em;
 }
 @utility t-card {
   font-size: 18px;
   font-weight: 700;
   line-height: 26px;
-  letter-spacing: -0.02em;
 }
 @utility t-item-lg {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
-  line-height: 25px;
-  letter-spacing: -0.02em;
+  line-height: 26px;
 }
 @utility t-item-md {
   font-size: 16px;
   font-weight: 700;
-  line-height: 23px;
-  letter-spacing: -0.02em;
+  line-height: 26px;
+  letter-spacing: -0.01em;
 }
 @utility t-item {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
-  line-height: 22px;
-  letter-spacing: -0.02em;
+  line-height: 24px;
+  letter-spacing: -0.01em;
 }
 @utility t-text {
   font-size: 14px;
   font-weight: 400;
-  line-height: 20px;
-  letter-spacing: -0.02em;
+  line-height: 22px;
 }
 @utility t-small {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 400;
-  line-height: 19px;
-  letter-spacing: -0.02em;
+  line-height: 18px;
 }
 @utility t-tiny {
   font-size: 12px;
   font-weight: 400;
   line-height: 18px;
-  letter-spacing: -0.02em;
 }
 @utility t-tag {
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 16px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
 }
 
-/* 이전 디자인 시스템 글자 크기 (아직 옮기지 않은 화면용) */
+/* 등록 텍스트 스타일 이름 그대로 (v1.15) */
 @utility t-display-sm {
   font-family: var(--font-heading);
   font-size: 24px;
@@ -212,11 +210,11 @@
 }
 
 html {
-  background: #e9e9e9;
+  background: #e9e9e7;
 }
 
 body {
-  background: #e9e9e9;
+  background: #e9e9e7;
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -242,14 +240,78 @@ body {
   outline: none;
 }
 
-/* 제목 노란 하이라이트 밑줄 (제목 + 패널, 이슈 제목). 5px 밑줄 */
+/* 형광펜 줄: 사건 타임라인의 현재 단계 날짜에만 쓴다 (줄바꿈해도 줄마다 그린다). 글자 뒤 아래쪽 7px, 좌우로 2px 넓게. 인라인 요소에 쓴다 */
 @utility hl-underline {
+  margin-inline: -2px;
+  padding-inline: 2px;
   background-image: linear-gradient(var(--color-highlight), var(--color-highlight));
   background-repeat: no-repeat;
-  background-size: 100% 5px;
-  background-position: 0 85%;
+  background-size: 100% 7px;
+  background-position: 0 calc(100% - 1px);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+/* 화면 바탕: background/default. 종이 질감은 위아래 찢어진 종이 테두리에만 쓴다 (v1.15 §06 프레임이미지) */
+@utility paper-grain {
+  background-color: var(--color-paper);
+}
+
+/* 뉴스카드 (v1.15 §05): 흰 배경·직각·테두리 없음·기본 그림자. 안쪽 여백은 쓰는 곳에서 16px */
+@utility paper-card {
+  border-radius: 0;
+  background-color: var(--color-card);
+  box-shadow: var(--shadow-default);
+  &:active {
+    background-color: var(--color-surface);
+  }
+}
+
+/* 흰 패널 (기능성 패널·놓친 소식 카드·로그인 안내): 모서리 8, 기본 그림자 */
+@utility paper-stack {
+  border-radius: 8px;
+  background-color: var(--color-card);
+  box-shadow: var(--shadow-default);
+}
+
+/* 흰 패널 위 안쪽 카드 ('뉴스 카드 - 사실,원인,전망요약' Default): 종이색, 모서리 8, 안쪽 12 */
+@utility paper-inset {
+  border-radius: 8px;
+  background-color: var(--color-paper);
+  &:active {
+    background-color: var(--color-surface);
+  }
+}
+
+/* 세컨더리 버튼: 흰색·차콜 글자·모서리 8·기본 그림자·테두리 없음 */
+@utility paper-button {
+  border-radius: 8px;
+  background-color: var(--color-card);
+  box-shadow: var(--shadow-default);
+  &:active {
+    background-color: var(--color-surface);
+  }
+}
+
+/* 검색창·입력칸 (v1.15 §05): 흰 배경·모서리 8·기본 그림자·테두리 없음. 입력 중에는 차콜 링 */
+@utility paper-well {
+  border-radius: 8px;
+  background-color: var(--color-card);
+  box-shadow: var(--shadow-default);
+  &:focus-within {
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+}
+
+/* 뉴스 흐름 타임라인 (v1.15 §04): 차콜 2px 연결선과 12px 표식 */
+@utility timeline-rail {
+  background-color: var(--color-ink);
+}
+@utility timeline-dot {
+  border-radius: 9999px;
+  background-color: var(--color-ink);
+}
+@utility timeline-dot-now {
+  background-color: var(--color-link);
 }
 
 /* 시각 크기는 디자인 시스템 값(44·46·32px)을 지키고, 누를 수 있는 영역만 최소 48×48px 로 넓힌다 */
@@ -267,29 +329,54 @@ body {
 }
 
 /*
- * 화면 상단 헤더 (와이어프레임 v2): 높이 64 = 위 17 + 제목 28 + 아래 18 + 1px 회색 구분선.
- * 구분선은 콘텐츠 폭(좌우 20px 안쪽)에만 그린다.
+ * 화면 상단 헤더 (v1.15 §06 상단 제목): 높이 72 = 위 24 + 제목 32 + 아래 16.
+ * 아래 경계는 찢어진 종이(torn-top)로 그린다.
  */
 @utility app-header {
   position: sticky;
   top: 0;
   z-index: 20;
   display: flex;
-  min-height: 64px;
+  min-height: 72px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 17px 20px 18px;
-  background-color: #ffffff;
-  background-image: linear-gradient(var(--color-line), var(--color-line));
-  background-repeat: no-repeat;
-  background-size: calc(100% - 40px) 1px;
-  background-position: 20px 100%;
+  padding: 24px 20px 16px;
 }
 
-/* 바닥 고정 버튼 영역: 하단 탭 바(70px) 바로 위에 붙는다 */
+/*
+ * 찢어진 종이 프레임 (Figma '원본' 1398:8580): 위 제목줄과 아래 탭 바가 화면을 위아래로 감싼다.
+ * 찢긴 가장자리와 그림자는 바 밖으로 약 20px 나온다. 누르기는 막지 않는다. sticky·fixed 이면서 z-index 가 있는 바에 쓴다.
+ */
+@utility torn-top {
+  background-color: var(--color-paper);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 96px;
+    background: url("/wf/torn-top.png") 50% -8px / 393px auto no-repeat;
+    pointer-events: none;
+  }
+}
+@utility torn-bottom {
+  background-color: var(--color-paper);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 env(safe-area-inset-bottom);
+    z-index: -1;
+    height: 96px;
+    background: url("/wf/torn-bottom.png") 50% -32px / 393px auto no-repeat;
+    transform: rotate(180deg);
+    pointer-events: none;
+  }
+}
+
+/* 바닥 고정 버튼 영역: 하단 탭 바(본체 56 + 아래 20 = 76px) 바로 위에 붙는다 */
 @utility above-tabbar {
-  bottom: calc(70px + env(safe-area-inset-bottom));
+  bottom: calc(76px + env(safe-area-inset-bottom));
 }
 
 /* 헤더 오른쪽 아이콘 버튼 (24px 아이콘, 누르는 영역 48px) */
@@ -308,5 +395,46 @@ body {
     content: "";
     position: absolute;
     inset: -8px;
+  }
+}
+
+/*
+ * 하단 시트가 아래에서 스르륵 올라오고, 닫으면 스르륵 내려간다 (로그인 안내·AI 요약·폴더 등 <dialog> 시트).
+ * 뒤의 회색 막은 같이 서서히 짙어진다. 움직임 줄이기를 켠 사람에게는 바로 뜬다.
+ */
+dialog.sheet-slide {
+  translate: 0 100%;
+  transition:
+    translate 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    overlay 320ms allow-discrete,
+    display 320ms allow-discrete;
+}
+dialog.sheet-slide[open] {
+  translate: 0 0;
+}
+@starting-style {
+  dialog.sheet-slide[open] {
+    translate: 0 100%;
+  }
+}
+dialog.sheet-slide::backdrop {
+  opacity: 0;
+  transition:
+    opacity 320ms ease,
+    overlay 320ms allow-discrete,
+    display 320ms allow-discrete;
+}
+dialog.sheet-slide[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog.sheet-slide[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.sheet-slide,
+  dialog.sheet-slide::backdrop {
+    transition: none;
   }
 }

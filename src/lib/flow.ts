@@ -15,7 +15,7 @@ import type {
 export const EVENTS_PER_MONTH = 3;
 
 /** 서비스가 보여주는 기간 (YYYY-MM). 이 밖의 사건은 흐름에 넣지 않는다 */
-export const PERIOD_START = "2025-01";
+export const PERIOD_START = "2026-01";
 export const PERIOD_END = "2026-12";
 
 /** 기간 안의 모든 달 (드롭다운 선택지) */
@@ -52,7 +52,7 @@ export interface MonthSelectionResult {
 
 /**
  * 주소의 year·m 을 고른 달 목록으로.
- * 예: year=2025,2026&m=01,03 → 두 해의 1월·3월 4개. m 이 없으면 고른 해 전체.
+ * 예: year=2026&m=01,03 → 1월·3월 2개. 해가 여러 개면 해마다. m 이 없으면 고른 해 전체.
  * year 가 없거나 모두 잘못되면 null(기간 제한 없음). 서비스 기간 밖 달은 뺀다.
  */
 export function parseMonthSelection(year?: string | null, m?: string | null): MonthSelectionResult | null {
@@ -75,7 +75,7 @@ export function parseMonthSelection(year?: string | null, m?: string | null): Mo
   return { years, months, list };
 }
 
-/** 고른 기간을 글로: "2025년, 2026년 · 1월, 3월" / "2026년 전체" */
+/** 고른 기간을 글로: "2026년 · 1월, 3월" / "2026년 전체" */
 export function selectionText(years: string[], months: string[]): string {
   if (years.length === 0) return "";
   const y = [...years].sort().map((x) => `${x}년`).join(", ");
@@ -116,7 +116,7 @@ export function groupByMonth(
   opts: { from?: string | null; to?: string | null; perMonth?: number; months?: string[] | null } = {},
 ): TimelineMonth[] {
   const perMonth = opts.perMonth ?? EVENTS_PER_MONTH;
-  // 기간을 고르지 않아도 서비스 기간(2025.01–2026.12) 안의 사건만
+  // 기간을 고르지 않아도 서비스 기간(2026.01–2026.12) 안의 사건만
   const from = opts.from ?? PERIOD_START;
   const to = opts.to ?? PERIOD_END;
   const byMonth = new Map<string, IssueEvent[]>();

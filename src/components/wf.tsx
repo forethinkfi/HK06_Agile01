@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronDown, ChevronUp, Search } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { TrackedLink } from "@/components/analytics/Analytics";
@@ -8,34 +9,22 @@ import type { Selection } from "@/lib/analytics";
  * 와이어프레임 v2 공통 조각. 숫자는 Figma '트렌디그 | 전체 30화면'(360 폭, 좌우 19~20px)에서 옮겼다.
  */
 
-/** 돋보기 (Figma 에셋 그대로, 19.78×18.36) */
+/** 돋보기 (v1.15 아이콘: Lucide Outline 24px, 선 2px, 차콜) */
 export function SearchIcon({ className }: { className?: string }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/wf/search.svg" alt="" aria-hidden width={19.7782} height={18.364} className={cn("block", className)} />;
+  return <Search aria-hidden size={24} strokeWidth={2} className={cn("block shrink-0 text-ink", className)} />;
 }
 
-/** 접기·펼치기 꺾쇠: Figma 의 8px 선 두 개를 ±40° 기울여 만든다. up = 펼친 상태(^) */
+/** 접기·펼치기 꺾쇠 (v1.15 드롭다운 chevron 20px). up = 펼친 상태(^) */
 export function Chevron({ up }: { up: boolean }) {
-  const line = (deg: number) => (
-    <span className="flex h-[5.142px] w-[6.128px] items-center justify-center">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/wf/line.svg" alt="" aria-hidden width={8} height={1.8} className="block max-w-none" style={{ transform: `rotate(${deg}deg)` }} />
-    </span>
-  );
-  return (
-    <span aria-hidden className="inline-flex items-center">
-      {line(up ? -40 : 40)}
-      {line(up ? 40 : -40)}
-    </span>
-  );
+  return up ? <ChevronUp aria-hidden size={20} strokeWidth={2} /> : <ChevronDown aria-hidden size={20} strokeWidth={2} />;
 }
 
-/** 회색 검색 칸처럼 보이는 링크 (320×46, 반경 10). 누르면 07-A 키워드 입력으로 */
+/** 검색창처럼 보이는 링크 (v1.15 검색: 52px·흰 배경·모서리 8·그림자, 보조색 안내문과 오른쪽 24px 검색 아이콘). 누르면 07-A 키워드 입력으로 */
 export function KeywordSearchLink({ href, label = "키워드로 흐름 찾기" }: { href: string; label?: string }) {
   return (
-    <Link href={href} className="flex h-[46px] items-center gap-[13px] rounded-[10px] bg-surface px-4 active:bg-neutral-300">
-      <SearchIcon />
-      <span className="text-[15px] leading-[22px] tracking-[-0.02em] text-ink-2">{label}</span>
+    <Link href={href} className="flex h-[52px] items-center justify-between gap-3 paper-button px-4">
+      <span className="t-body-md text-ink-2">{label}</span>
+      <Search aria-hidden size={24} strokeWidth={2} className="shrink-0 text-ink" />
     </Link>
   );
 }
@@ -43,18 +32,18 @@ export function KeywordSearchLink({ href, label = "키워드로 흐름 찾기" }
 /** 헤더 오른쪽 돋보기 링크 */
 export function SearchIconLink({ href }: { href: string }) {
   return (
-    <Link href={href} aria-label="키워드로 흐름 찾기" className="touch-48 flex size-6 items-center justify-center active:opacity-60">
+    <Link href={href} aria-label="키워드로 흐름 찾기" className="touch-48 flex size-6 items-center justify-center active:text-action-pressed">
       <SearchIcon />
     </Link>
   );
 }
 
-/** 1px 회색 구분선 */
+/** 내용 구분선 1px (#CCCCCC) */
 export function Rule({ className }: { className?: string }) {
   return <hr className={cn("border-0 border-t border-line", className)} />;
 }
 
-/** 제목 줄: 왼쪽 제목, 오른쪽 13px 굵은 보조 글자 */
+/** 제목 줄: 왼쪽 제목, 오른쪽 12px 보조 글자. 액션 가이드 표식이 필요한 구역은 ui 의 SectionTitle 을 쓴다 */
 export function TitleRow({
   as: Tag = "h2",
   title,
@@ -75,26 +64,35 @@ export function TitleRow({
       <Tag id={id} className={cn("min-w-0", titleClass)}>
         {title}
       </Tag>
-      {aside && <div className="shrink-0 t-small font-bold text-ink-2">{aside}</div>}
+      {aside && <div className="shrink-0 t-label-sm text-ink-2">{aside}</div>}
     </div>
   );
 }
 
-/** 검은 큰 버튼 (320×48, 반경 8, 15px 흰 글자) */
+/** 차콜 프라이머리 버튼 (v1.15: 52px·모서리 8·좌우 16·label/large 흰 글자·기본 그림자) */
 export const darkButtonClass =
-  "flex h-12 w-full items-center justify-center gap-1 rounded-md bg-inverse t-item text-white active:bg-action-pressed";
+  "flex h-[52px] w-full items-center justify-center gap-2 rounded-md bg-action px-4 t-label-lg text-white shadow-default active:bg-action-pressed";
 
 export function DarkButtonLink(props: ComponentProps<typeof Link>) {
   return <Link {...props} className={cn(darkButtonClass, props.className)} />;
 }
 
-/** 회색 보조 버튼 (더보기·접기) */
+/** 하단 탭 바(76px) 바로 위에 붙어 있는 버튼 줄. 스크롤하지 않아도 보인다. main 의 마지막에 둔다 */
+export function StickyActions({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 -mx-5 mt-auto pt-5">
+      <div className={cn("border-t border-line bg-paper px-5 pt-[10px] pb-5", className)}>{children}</div>
+    </div>
+  );
+}
+
+/** 세컨더리 버튼 (v1.15: 흰색·차콜 label/large·52px·모서리 8·기본 그림자). 더보기·접기·흐름 보기 */
 export const grayButtonClass =
-  "flex h-[46px] w-full items-center justify-center gap-1 rounded-[10px] bg-surface t-text font-bold text-ink active:bg-neutral-300";
+  "flex h-[52px] w-full items-center justify-center gap-2 rounded-md bg-card px-4 t-label-lg text-ink shadow-default active:bg-surface";
 
 /** 날짜 + 제목 + › 한 줄 (사건 목록) */
 export function DateRow({ date, title, href, select }: { date: string; title: string; href: string; select?: Selection }) {
-  const className = "flex min-h-16 items-center gap-3 py-3 active:bg-surface";
+  const className = "flex min-h-16 items-center gap-3 p-4 paper-card";
   const body = (
     <>
       <span className="w-11 shrink-0 t-small text-ink-2">{date}</span>

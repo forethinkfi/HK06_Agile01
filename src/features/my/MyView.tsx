@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { PageLoading } from "@/components/layout/PageLoading";
-import { TopBar, headerAsideClass } from "@/components/layout/TopBar";
+import { TopBar } from "@/components/layout/TopBar";
 import { DarkButtonLink, Rule } from "@/components/wf";
 import { readPrefs, savePrefs, usePrefs } from "@/store/prefs";
 import { signOut, useSession, type Provider } from "@/store/session";
@@ -23,8 +23,8 @@ export function MyView({ industries, analytics }: { industries: Industry[]; anal
       <>
         <TopBar title="내 설정" />
         <main className="flex flex-1 flex-col px-5 pt-8">
-          <p className="t-item-md">로그인하면 관심 산업을 저장할 수 있어요.</p>
-          <p className="mt-3 t-text text-ink-2">관심 산업과 보관함을 이어서 볼 수 있어요.</p>
+          <p className="t-heading-section">로그인하면 관심 산업을 저장할 수 있어요.</p>
+          <p className="mt-3 t-body-sm text-ink-2">관심 산업과 보관함을 이어서 볼 수 있어요.</p>
           <DarkButtonLink href="/login" className="mt-8">
             로그인하기
           </DarkButtonLink>
@@ -57,29 +57,30 @@ export function MyView({ industries, analytics }: { industries: Industry[]; anal
               signOut();
               router.replace("/articles");
             }}
-            className={`touch-48 ${headerAsideClass} active:opacity-60`}
+            className="touch-48 t-label-md text-ink-3 active:text-ink"
           >
             로그아웃
           </button>
         }
       />
-      <main className="flex flex-1 flex-col px-5 pt-[34px] pb-8">
+      <main className="flex flex-1 flex-col px-5 pt-6 pb-8">
         <section aria-labelledby="my-interest">
-          <h2 id="my-interest" className="t-card">
+          <h2 id="my-interest" className="flex items-center gap-3 t-heading-section">
+            <span aria-hidden className="h-1 w-6 shrink-0 bg-link" />
             구독 산업
           </h2>
           {subscribed.length === 0 ? (
-            <p className="mt-6 border-b border-line pb-4 t-text text-ink-2">아직 고른 산업이 없어요.</p>
+            <p className="mt-8 rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">아직 고른 산업이 없어요.</p>
           ) : (
-            <ul className="mt-3">
+            <ul className="mt-8 rounded-md bg-card px-4 shadow-default">
               {subscribed.map((i) => (
-                <li key={i.id} className="flex min-h-14 items-center justify-between border-b border-line">
-                  <span className="t-item">{i.name}</span>
+                <li key={i.id} className="flex min-h-[52px] items-center justify-between border-b border-line last:border-0">
+                  <span className="t-label-lg">{i.name}</span>
                   <button
                     type="button"
                     onClick={() => unsubscribe(i.id)}
                     aria-label={`${i.name} 구독 삭제`}
-                    className="touch-48 t-small font-bold text-ink-2 active:opacity-60"
+                    className="touch-48 t-label-sm text-ink-3 active:text-ink"
                   >
                     삭제
                   </button>
@@ -87,27 +88,29 @@ export function MyView({ industries, analytics }: { industries: Industry[]; anal
               ))}
             </ul>
           )}
-          <DarkButtonLink href="/onboarding" className="mt-9">
+          <DarkButtonLink href="/onboarding" className="mt-4">
             관심 산업 추가 <span aria-hidden>&nbsp;＋</span>
           </DarkButtonLink>
         </section>
 
-        <section aria-labelledby="my-account" className="mt-14">
-          <h2 id="my-account" className="t-card">
+        <section aria-labelledby="my-account" className="mt-20">
+          <h2 id="my-account" className="flex items-center gap-3 t-heading-section">
+            <span aria-hidden className="h-1 w-6 shrink-0 bg-link" />
             계정
           </h2>
-          <div className="mt-3 flex min-h-14 items-center justify-between border-b border-line">
-            <span className="t-item">로그인 방법</span>
-            <span className="t-small text-ink-2">{PROVIDER_TEXT[session.provider]}</span>
+          <div className="mt-8 flex min-h-[52px] items-center justify-between rounded-md bg-card px-4 shadow-default">
+            <span className="t-label-lg">로그인 방법</span>
+            <span className="t-body-sm text-ink-2">{PROVIDER_TEXT[session.provider]}</span>
           </div>
         </section>
 
-        <section aria-labelledby="my-about" className="mt-14">
-          <h2 id="my-about" className="pb-4 t-card">
+        <section aria-labelledby="my-about" className="mt-20">
+          <h2 id="my-about" className="flex items-center gap-3 t-heading-section">
+            <span aria-hidden className="h-1 w-6 shrink-0 bg-link" />
             서비스 안내
           </h2>
           <Rule />
-          <ul className="mt-4 flex flex-col gap-2 t-small text-ink-2">
+          <ul className="mt-8 flex flex-col gap-2 rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">
             <li>기사: 한국경제(한경닷컴) AI·자율주행 기사</li>
             <li>기간: 2026년 1월 – 12월</li>
             <li>사건 요약과 기사 요약은 AI가 근거 기사로 만든 초안이에요. 번호로 근거 기사를 확인할 수 있어요.</li>

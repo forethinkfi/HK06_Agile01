@@ -1,10 +1,12 @@
 "use client";
 
+import { ChevronLeft } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { useMemberOnly } from "@/components/ui/FlowLogin";
-import { DarkButtonLink, Rule, SearchIconLink } from "@/components/wf";
+import { Chevron, DarkButtonLink, SearchIconLink } from "@/components/wf";
+import { SectionTitle } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { CHANGE_KIND_TEXT, daysBefore, missedSince, shortDate, updatesSince, type EventUpdate } from "@/lib/home";
 import { localToday, readVisit } from "@/store/visits";
@@ -75,19 +77,21 @@ export function MissedView({ industry, updates }: { industry: Industry; updates:
 
   return (
     <>
-      <header className="app-header">
-        <Link href={home} className="touch-48 flex min-w-0 items-center gap-3 t-screen active:opacity-60">
-          <span aria-hidden>‹</span>
-          <span>놓친 소식</span>
+      <header className="app-header torn-top">
+        <Link href={home} className="touch-48 flex min-w-0 items-center gap-3 t-screen active:text-action-pressed">
+          <ChevronLeft aria-hidden size={24} strokeWidth={2} className="shrink-0" />
+          <span>놓친 소식 전체</span>
           {list.length > 0 && (
-            <span className="ml-1 rounded-sm bg-inverse px-1.5 py-px t-tag text-white">NEW</span>
+            <span className="ml-1 inline-flex h-[22px] items-center rounded-sm bg-highlight px-1.5 t-tag">NEW</span>
           )}
         </Link>
         <SearchIconLink href={`/search?industry=${encodeURIComponent(industry.id)}`} />
       </header>
 
-      <main className="flex flex-1 flex-col px-5">
-        <div role="tablist" aria-label="유형" onKeyDown={onTabKey} className="flex gap-[27px] border-b border-line pt-[19px]">
+      <main className="flex flex-1 flex-col px-5 pt-6">
+        <SectionTitle>기사가 아니라 사건 단위로 보여줘요</SectionTitle>
+        {/* v1.15 '탭 종류': 레이블 + 8px + 48×4 밑줄 */}
+        <div role="tablist" aria-label="유형" onKeyDown={onTabKey} className="mt-6 flex gap-6">
           {tabs.map((t) => {
             const on = t.id === tab;
             return (
@@ -101,32 +105,31 @@ export function MissedView({ industry, updates }: { industry: Industry; updates:
                 aria-selected={on}
                 tabIndex={on ? 0 : -1}
                 onClick={() => setTab(t.id)}
-                className={cn("relative pb-[14px] t-text", on ? "font-bold text-ink" : "text-ink-2")}
+                className={cn("flex flex-col items-center gap-2 t-label-md", on ? "font-bold text-link" : "text-ink-3")}
               >
                 {t.label} {t.count}
-                {on && <span aria-hidden className="absolute inset-x-0 -bottom-px h-[3px] bg-ink" />}
+                <span aria-hidden className={cn("h-1 w-12", on ? "bg-link" : "bg-ink-3")} />
               </button>
             );
           })}
         </div>
 
-        <div className="flex items-center justify-between border-b border-line py-[15px]">
-          <span className="t-text font-bold">조회 기간</span>
-          <button
-            type="button"
-            aria-expanded={picking}
-            aria-controls="period-options"
-            onClick={() => setPicking((v) => !v)}
-            className="touch-48 t-small font-bold text-ink-2 active:opacity-60"
-          >
-            {period === "last" && since ? `${shortDate(since)} 마지막 방문 이후` : current.label}
-            <span aria-hidden className="ml-2 text-[10px]">
-              {picking ? "▴" : "▾"}
-            </span>
-          </button>
-        </div>
+        <SectionTitle as="h2" className="mt-8" marker={false}>
+          조회 기간
+        </SectionTitle>
+        {/* v1.15 드롭다운 */}
+        <button
+          type="button"
+          aria-expanded={picking}
+          aria-controls="period-options"
+          onClick={() => setPicking((v) => !v)}
+          className="mt-3 flex h-[52px] w-full items-center justify-between gap-3 rounded-md bg-card px-4 t-label-lg shadow-default active:bg-surface"
+        >
+          {period === "last" && since ? `${shortDate(since)} 마지막 방문 이후` : current.label}
+          <Chevron up={picking} />
+        </button>
         {picking && (
-          <ul id="period-options" className="rounded-md bg-surface py-1">
+          <ul id="period-options" className="mt-2 rounded-md bg-card p-1 shadow-default">
             {options.map((o) => {
               const on = o.id === current.id;
               return (
@@ -138,7 +141,7 @@ export function MissedView({ industry, updates }: { industry: Industry; updates:
                       setPeriod(o.id);
                       setPicking(false);
                     }}
-                    className={cn("flex h-10 w-full items-center justify-between px-4 t-text", on && "font-bold")}
+                    className={cn("flex h-12 w-full items-center justify-between rounded-sm px-3 t-body-md active:bg-surface", on && "bg-paper font-medium")}
                   >
                     {o.label}
                     {on && (
@@ -157,16 +160,13 @@ export function MissedView({ industry, updates }: { industry: Industry; updates:
           <NoChange periodText={periodText} recent={updates.filter((u) => u.changedAt <= today).slice(0, 3)} home={home} />
         ) : (
           <>
-            <div className="pt-[18px]">
-              <p className="text-[15px] leading-[22px] font-bold">
-                새 사건 {fresh}건<span aria-hidden>&nbsp;&nbsp;·&nbsp;&nbsp;</span>사건 변화 {changed}건
-              </p>
-              <p className="mt-[3px] t-tiny text-ink-2">기사가 아니라 사건 단위로 보여줘요</p>
-            </div>
+            <p className="mt-8 t-heading-section">
+              새 사건 {fresh}건 · 사건 변화 {changed}건
+            </p>
             {shown.length === 0 ? (
-              <p className="py-8 t-text text-ink-2">이 기간에 {tab === "new" ? "새 사건이" : "사건 변화가"} 없어요.</p>
+              <p className="mt-4 rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">이 기간에 {tab === "new" ? "새 사건이" : "사건 변화가"} 없어요.</p>
             ) : (
-              <ul className="mt-[14px] flex flex-col gap-[14px]">
+              <ul className="mt-4 flex flex-col gap-3">
                 {shown.map((u) => (
                   <li key={u.id}>
                     <UpdateCard update={u} />
@@ -174,7 +174,7 @@ export function MissedView({ industry, updates }: { industry: Industry; updates:
                 ))}
               </ul>
             )}
-            <p className="mt-[60px] mb-6 t-small text-ink-2">
+            <p className="mt-8 mb-6 t-meta text-ink-2">
               {period === "last" && since ? `${shortDate(since)} 방문 이후` : periodText} 변경된 사건만 최신순으로 표시해요.
             </p>
           </>
@@ -184,27 +184,27 @@ export function MissedView({ industry, updates }: { industry: Industry; updates:
   );
 }
 
-/** 사건 카드 (테두리 1px, 반경 10): 유형 칩 + 날짜, 제목, 요약, 근거 기사 */
+/** 사건 카드 (흰 종이): 유형 칩 + 날짜, 제목, 요약, 근거 기사 */
 function UpdateCard({ update: u }: { update: EventUpdate }) {
   return (
-    <div className="flex flex-col gap-1.5 rounded-[10px] border border-line-strong px-4 pt-[14px] pb-3">
+    <div className="flex flex-col gap-2 bg-card p-4 shadow-default">
       <span className="flex items-center gap-1.5">
         <span
           className={cn(
-            "rounded-[10px] border border-ink px-2 py-0.5 t-tag",
-            u.kind === "status" ? "bg-inverse text-white" : "bg-paper text-ink",
+            "inline-flex h-[22px] items-center rounded-sm px-1.5 t-tag text-ink",
+            u.kind === "status" ? "bg-highlight" : "bg-paper",
           )}
         >
           {CHANGE_KIND_TEXT[u.kind]}
         </span>
         <span className="t-tiny text-ink-2">{shortDate(u.changedAt)}</span>
       </span>
-      <Link href={`/events/${u.id}`} className="text-[16px] leading-[23px] font-bold tracking-[-0.02em] active:opacity-60">
+      <Link href={`/events/${u.id}`} className="t-heading-xs active:text-action-pressed">
         {u.title}
       </Link>
-      <p className="line-clamp-2 t-small text-ink-2">{u.summary}</p>
-      <Link href={`/events/${u.id}/related`} className="touch-48 self-start t-tiny font-bold text-ink-2 active:opacity-60">
-        근거 기사 {u.articleCount}건 <span aria-hidden>&nbsp;›</span>
+      <p className="line-clamp-2 t-caption">{u.summary}</p>
+      <Link href={`/events/${u.id}/related`} className="touch-48 self-start t-caption text-link active:text-link-pressed">
+        근거 기사 {u.articleCount}건
       </Link>
     </div>
   );
@@ -213,29 +213,27 @@ function UpdateCard({ update: u }: { update: EventUpdate }) {
 /** 06 변동 없음: 기간을 늘리라는 안내 + 최근 사건 3건 + 홈으로 */
 function NoChange({ periodText, recent, home }: { periodText: string; recent: EventUpdate[]; home: string }) {
   return (
-    <section className="pt-5">
-      <h2 className="t-item-lg leading-[31px]">{periodText} 달라진 사건이 없어요</h2>
-      <p className="mt-[11px] t-text text-ink-2">기간을 늘리거나 아래의 최근 사건을 확인해 보세요.</p>
-      <Rule className="mt-14" />
+    <section className="mt-8">
+      <h2 className="t-lead">{periodText} 달라진 사건이 없어요</h2>
+      <p className="mt-2 t-body-sm text-ink-2">기간을 늘리거나 아래의 최근 사건을 확인해 보세요.</p>
       {recent.length > 0 && (
         <>
-          <h3 className="mt-[18px] t-card">최근 사건</h3>
-          <ul className="mt-2">
+          <SectionTitle as="h3" className="mt-12">
+            최근 사건
+          </SectionTitle>
+          <ul className="mt-8 flex flex-col gap-3">
             {recent.map((u) => (
-              <li key={u.id} className="border-b border-line">
-                <Link href={`/events/${u.id}`} className="flex min-h-16 items-center gap-5 active:bg-surface">
-                  <span className="w-11 shrink-0 t-small text-ink-2">{shortDate(u.changedAt)}</span>
-                  <span className="t-item">
-                    {u.title}
-                    <span aria-hidden>&nbsp;&nbsp;&nbsp;›</span>
-                  </span>
+              <li key={u.id}>
+                <Link href={`/events/${u.id}`} className="flex flex-col gap-2 p-4 paper-card">
+                  <span className="t-heading-section">{u.title}</span>
+                  <span className="self-end t-meta text-ink-3">{shortDate(u.changedAt)}</span>
                 </Link>
               </li>
             ))}
           </ul>
         </>
       )}
-      <DarkButtonLink href={home} className="mt-7 mb-6">
+      <DarkButtonLink href={home} className="mt-8 mb-6">
         관심 산업 홈으로 돌아가기
       </DarkButtonLink>
     </section>

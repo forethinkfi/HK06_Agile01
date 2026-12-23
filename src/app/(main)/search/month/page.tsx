@@ -5,7 +5,7 @@ import { PageLoading } from "@/components/layout/PageLoading";
 import { TopBar, headerAsideClass } from "@/components/layout/TopBar";
 import { ScreenView } from "@/components/analytics/Analytics";
 import { MemberOnly } from "@/components/ui/FlowLogin";
-import { Rule } from "@/components/wf";
+import { SectionTitle } from "@/components/ui";
 import { ArticleRows, KeywordSummary } from "@/features/search/KeywordViews";
 import { searchHref } from "@/lib/keyword";
 import { monthParam } from "@/lib/http";
@@ -49,20 +49,18 @@ async function Content({ searchParams }: Pick<PageProps<"/search/month">, "searc
         right={<span className={headerAsideClass}>{`${month.slice(0, 4)}년 ${n}월`}</span>}
       />
       <main className="flex flex-1 flex-col">
-        <div className="px-5 pt-[30px]">
-          <h1 className="text-[23px] leading-[34px] font-bold tracking-[-0.02em]">{q}</h1>
-          <div className="mt-[30px] flex items-baseline justify-between gap-3 pb-4">
-            <h2 className="t-item-lg">
-              {n}월 관련 기사&nbsp;&nbsp;{articles.length}건
-            </h2>
-            {articles.length > 1 && <span className="t-small font-bold text-ink-2">최신순</span>}
+        <div className="px-5 pt-6">
+          <h1 className="t-heading-md">{q}</h1>
+          <SectionTitle className="mt-8" aside={articles.length > 1 && <span className="t-label-sm text-ink-2">최신순</span>}>
+            {n}월 관련 기사 {articles.length}건
+          </SectionTitle>
+          <div className="mt-8">
+            {articles.length === 0 ? (
+              <p className="rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">{n}월에 ‘{q}’ 관련 기사가 없어요.</p>
+            ) : (
+              <ArticleRows articles={articles} from={here} large />
+            )}
           </div>
-          <Rule />
-          {articles.length === 0 ? (
-            <p className="py-8 t-text text-ink-2">{n}월에 ‘{q}’ 관련 기사가 없어요.</p>
-          ) : (
-            <ArticleRows articles={articles} from={here} large />
-          )}
           <div aria-hidden className="h-6" />
         </div>
         {r.summary && <KeywordSummary data={r.summary} />}

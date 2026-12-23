@@ -29,7 +29,7 @@ export function LoginView() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <Button variant="highlight" onClick={() => login("kakao")}>
+        <Button variant="cta" onClick={() => login("kakao")}>
           <MessageCircle aria-hidden size={20} />
           카카오로 시작하기
         </Button>

@@ -102,25 +102,25 @@ test("검색: 사건명으로도 찾는다", () => {
   assert.ok(r.some((a) => a.id === "c1")); // 제목에는 없지만 사건명에 있음
 });
 
-test("서비스 기간은 2025년 1월 – 2026년 12월 (24개월)", async () => {
+test("서비스 기간은 2026년 1월 – 12월 (12개월)", async () => {
   const { periodMonths, PERIOD_START, PERIOD_END } = await import("../../src/lib/flow.ts");
   const months = periodMonths();
-  assert.equal(months.length, 24);
+  assert.equal(months.length, 12);
   assert.equal(months[0], PERIOD_START);
   assert.equal(months.at(-1), PERIOD_END);
-  assert.equal(months[12], "2026-01");
+  assert.ok(months.every((m) => m.startsWith("2026-"))); // 2025년 달은 화면에 나오지 않는다
 });
 
 test("기간 정리: 범위 밖은 안으로, 시작이 끝보다 늦으면 바꾼다", async () => {
   const { normalizeRange } = await import("../../src/lib/flow.ts");
-  assert.deepEqual(normalizeRange("2024-05", "2027-03"), { from: "2025-01", to: "2026-12" });
-  assert.deepEqual(normalizeRange("2026-04", "2025-02"), { from: "2025-02", to: "2026-04" });
+  assert.deepEqual(normalizeRange("2024-05", "2027-03"), { from: "2026-01", to: "2026-12" });
+  assert.deepEqual(normalizeRange("2026-04", "2026-02"), { from: "2026-02", to: "2026-04" });
   assert.deepEqual(normalizeRange(null, null), { from: null, to: null });
 });
 
 test("흐름은 서비스 기간 밖 사건을 넣지 않는다", () => {
-  const months = groupByMonth([fakeEvent("old", "2024-12", 1), fakeEvent("in", "2025-03", 1)]).map((m) => m.month);
-  assert.deepEqual(months, ["2025-03"]);
+  const months = groupByMonth([fakeEvent("old", "2025-12", 1), fakeEvent("in", "2026-03", 1)]).map((m) => m.month);
+  assert.deepEqual(months, ["2026-03"]);
 });
 
 test("검색: 키워드 + 기간을 함께, 기간만으로도 찾는다", () => {
@@ -147,11 +147,11 @@ test("떨어진 달만 골라도 그 달만 (흐름·검색)", () => {
   assert.ok(found.length > 0 && found.every((a) => a.publishedAt.startsWith("2026-01") || a.publishedAt.startsWith("2026-11")));
 });
 
-test("연도도 여러 개: 두 해의 같은 달, 서비스 기간 밖 연도는 무시", async () => {
+test("서비스 기간 밖 연도는 무시한다", async () => {
   const { parseMonthSelection, selectionText } = await import("../../src/lib/flow.ts");
-  assert.deepEqual(parseMonthSelection("2026,2025", "03,01")?.list, ["2025-01", "2025-03", "2026-01", "2026-03"]);
+  assert.deepEqual(parseMonthSelection("2026,2025", "03,01")?.list, ["2026-01", "2026-03"]);
   assert.deepEqual(parseMonthSelection("2024,2026", "05")?.list, ["2026-05"]);
-  assert.equal(parseMonthSelection("2025,2026", null)?.list.length, 24);
+  assert.equal(parseMonthSelection("2025,2026", null)?.list.length, 12);
   assert.equal(selectionText(["2026", "2025"], ["03", "01"]), "2025년, 2026년 · 1월, 3월");
   assert.equal(selectionText(["2026"], []), "2026년 전체");
 });

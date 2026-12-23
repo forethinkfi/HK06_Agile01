@@ -1,8 +1,11 @@
 "use client";
 
+import { Search } from "lucide-react";
+import { SectionTitle } from "@/components/ui";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { darkButtonClass } from "@/components/wf";
+import { darkButtonClass, StickyActions } from "@/components/wf";
+import { afterOnboardingHref } from "@/lib/home";
 import { cn } from "@/lib/utils";
 import { readPrefs, savePrefs, type Subscription } from "@/store/prefs";
 import { useSession } from "@/store/session";
@@ -47,20 +50,25 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
     const current = stillCurrent ? prefs.currentIndustry : first;
     savePrefs({ subscriptions: subs, currentIndustry: current });
     // 저장 후 첫 화면은 '산업 흐름'(월별 주요 사건). 흐름이 없는 산업이면 기본(AI)으로 연다
-    const flowIndustry = industries.find((i) => i.id === current)?.hasFlow ? current : null;
-    router.push(flowIndustry ? `/timeline?industry=${encodeURIComponent(flowIndustry)}` : "/timeline");
+    const withFlow = subs.map((s) => s.industryId).filter((id) => industries.find((i) => i.id === id)?.hasFlow);
+    // 로그인 전에 보려던 달과 펼친 상태가 주소에 있으면 이어서 연다
+    router.push(afterOnboardingHref(window.location.search, withFlow, current && withFlow.includes(current) ? current : null));
   }
 
   return (
     <>
-      <header className="app-header">
-        <h1 className="text-[20px] leading-[30px] font-bold tracking-[-0.02em]">관심 산업 선택</h1>
+      <header className="app-header torn-top">
+        <h1 className="t-screen">관심 산업 설정</h1>
       </header>
-      <main className="flex flex-1 flex-col px-5 pt-[22px]">
+      <main className="flex flex-1 flex-col px-5 pt-6">
+        <SectionTitle as="h2">관심 산업을 골라주세요</SectionTitle>
+        <p className="mt-3 t-body-sm text-ink-2">
+          {guest ? "둘러보기 중에는 브라우저를 닫으면 선택이 사라져요." : "여러 개를 고를 수 있어요."}
+        </p>
         <form
           role="search"
           onSubmit={(e) => e.preventDefault()}
-          className="flex h-11 items-center gap-2 rounded-md bg-surface pr-3 pl-[13px] focus-within:ring-2 focus-within:ring-ink"
+          className="mt-6 flex h-[52px] items-center gap-3 paper-well px-4"
         >
           <label htmlFor="industry-q" className="sr-only">
             산업 검색
@@ -70,23 +78,20 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="산업 검색"
-            className="h-full min-w-0 flex-1 bg-transparent t-text outline-none focus-visible:outline-none placeholder:text-ink-2"
+            placeholder="검색하기"
+            className="h-full min-w-0 flex-1 bg-transparent t-body-md outline-none focus-visible:outline-none placeholder:text-ink-2"
           />
-          <button type="submit" className="shrink-0 t-text font-bold text-ink-2">
-            검색
+          <button type="submit" aria-label="검색" className="touch-48 shrink-0 text-ink">
+            <Search aria-hidden size={24} strokeWidth={2} />
           </button>
         </form>
 
-        <h2 className="mt-12 text-[20px] leading-[29px] font-bold tracking-[-0.02em]">관심 산업을 골라주세요</h2>
-        <p className="mt-[13px] t-text text-ink-2">
-          {guest ? "둘러보기 중에는 브라우저를 닫으면 선택이 사라져요." : "여러 개를 고를 수 있어요."}
-        </p>
 
         {shown.length === 0 ? (
-          <p className="mt-8 t-text text-ink-2">‘{q}’에 맞는 산업이 없어요.</p>
+          <p className="mt-3 rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">‘{q}’에 맞는 산업이 없어요.</p>
         ) : (
-          <ul className="mt-[35px] grid grid-cols-2 gap-x-3 gap-y-4" aria-label="산업">
+          // v1.15 관심 산업 선택 그리드: 흰 패널(좌우·위 12, 아래 16) 안에 3열 칩, 칩 사이 12
+          <ul className="mt-3 grid grid-cols-3 gap-3 rounded-md bg-card px-3 pt-3 pb-4 shadow-default" aria-label="산업">
             {shown.map((i) => {
               const on = selected(i.id);
               return (
@@ -96,13 +101,15 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
                     aria-pressed={on}
                     onClick={() => toggle(i.id)}
                     className={cn(
-                      "flex h-[50px] w-full items-center justify-center rounded-md t-item",
-                      on ? "bg-inverse text-white active:bg-action-pressed" : "bg-surface active:bg-neutral-300",
+                      "touch-48 flex min-h-[46px] w-full flex-col items-center justify-center rounded-sm px-1 py-1",
+                      on ? "bg-inverse t-label-md text-paper active:bg-action-pressed" : "bg-paper t-body-sm text-ink active:bg-surface",
                     )}
                   >
-                    {on && <span aria-hidden>✓&nbsp;</span>}
-                    {i.name}
-                    {!i.hasFlow && <span className={cn("ml-2 t-tiny font-normal", on ? "text-white" : "text-ink-2")}>준비 중</span>}
+                    <span>
+                      {on && <span aria-hidden>✓&nbsp;</span>}
+                      {i.name}
+                    </span>
+                    {!i.hasFlow && <span className={cn("t-meta font-normal", on ? "text-paper" : "text-ink-2")}>준비 중</span>}
                   </button>
                 </li>
               );
@@ -110,10 +117,10 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
           </ul>
         )}
 
-        <section aria-labelledby="picked-title" className="mt-[66px]">
-          <h2 id="picked-title" className="t-item-md">
+        <section aria-labelledby="picked-title" className="mt-12">
+          <SectionTitle id="picked-title" marker={false}>
             선택한 산업
-          </h2>
+          </SectionTitle>
           {subs.length === 0 ? (
             <p className="mt-6 border-b border-line pb-4 t-text text-ink-2">아직 고른 산업이 없어요.</p>
           ) : (
@@ -122,7 +129,7 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
                 const name = industries.find((i) => i.id === sub.industryId)?.name ?? sub.industryId;
                 return (
                   <li key={sub.industryId} className="flex items-center justify-between border-b border-line pb-[19px] [&+li]:pt-4">
-                    <span className="t-item">
+                    <span className="t-label-lg">
                       <span aria-hidden>✓&nbsp;</span>
                       {name}
                     </span>
@@ -130,7 +137,7 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
                       type="button"
                       onClick={() => toggle(sub.industryId)}
                       aria-label={`${name} 선택 해제`}
-                      className="touch-48 t-small font-bold text-ink-2 active:opacity-60"
+                      className="touch-48 t-label-sm text-link active:text-link-pressed"
                     >
                       선택 해제
                     </button>
@@ -141,11 +148,11 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
           )}
         </section>
 
-        <div className="mt-auto pt-[86px] pb-6">
+        <StickyActions>
           <button type="button" onClick={save} disabled={subs.length === 0} className={cn(darkButtonClass, "disabled:opacity-40")}>
             저장하고 관심 산업 홈 보기
           </button>
-        </div>
+        </StickyActions>
       </main>
     </>
   );

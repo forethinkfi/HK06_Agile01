@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#ffffff",
+  themeColor: "#f5f5f3",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -56,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </noscript>
         )}
         {/* 기준 화면 360×870 (와이어프레임). PC 에서는 가운데 393px 모바일 화면으로 보인다 */}
-        <div className="mx-auto flex min-h-dvh w-full max-w-[393px] flex-col bg-paper">{children}</div>
+        <div className="mx-auto flex min-h-dvh w-full max-w-[393px] flex-col paper-grain">{children}</div>
         <FlowLoginHost />
         <StorageWarning />
         <Suspense fallback={null}>

@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { PageLoading } from "@/components/layout/PageLoading";
-import { TopBar, headerAsideClass } from "@/components/layout/TopBar";
+import { TopBar } from "@/components/layout/TopBar";
 import { ScreenView } from "@/components/analytics/Analytics";
 import { MemberOnly } from "@/components/ui/FlowLogin";
-import { DarkButtonLink, Rule } from "@/components/wf";
+import { DarkButtonLink } from "@/components/wf";
+import { SectionTitle } from "@/components/ui";
 import { KeywordFlow, KeywordForm, KeywordSummary, ScopeChips } from "@/features/search/KeywordViews";
 import { searchHref } from "@/lib/keyword";
 import { monthParam } from "@/lib/http";
@@ -47,26 +48,25 @@ async function Content({ searchParams }: Pick<PageProps<"/search">, "searchParam
         <TopBar
           back={{ href: home, label: "키워드 검색" }}
           right={
-            <Link href={home} className={`touch-48 ${headerAsideClass} active:opacity-60`}>
+            <Link href={home} className="touch-48 t-label-md text-ink-3 active:text-ink">
               취소
             </Link>
           }
         />
-        <main className="flex flex-1 flex-col px-5 pt-[21px]">
+        <main className="flex flex-1 flex-col px-5 pt-6">
           <KeywordForm
             industryId={industry.id}
             initial=""
             withButton
             scope={scope}
             between={
-              <div className="mt-[17px]">
+              <div className="mt-4">
                 <ScopeChips data={chipData} />
               </div>
             }
           />
-          <h2 className="mt-[55px] pb-4 t-item-lg">검색할 수 있는 내용</h2>
-          <Rule />
-          <p className="mt-[27px] t-text text-ink-2">
+          <SectionTitle className="mt-12">검색할 수 있는 내용</SectionTitle>
+          <p className="mt-4 rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">
             사건명, 기업명, 키워드로 검색하면
             <br />
             월별 주요 사건과 관련 기사를 함께 볼 수 있어요.
@@ -87,18 +87,18 @@ async function Content({ searchParams }: Pick<PageProps<"/search">, "searchParam
         back={{ href: home, label: "키워드 검색" }}
         right={
           r.initialMonth ? (
-            <Link href={searchHref(industry.id)} className={`touch-48 ${headerAsideClass} active:opacity-60`}>
+            <Link href={searchHref(industry.id)} className="touch-48 t-label-md text-ink-3 active:text-ink">
               초기화
             </Link>
           ) : (
-            <Link href={home} className={`touch-48 ${headerAsideClass} active:opacity-60`}>
+            <Link href={home} className="touch-48 t-label-md text-ink-3 active:text-ink">
               취소
             </Link>
           )
         }
       />
       <main className="flex flex-1 flex-col">
-        <div className="px-5 pt-[19px]">
+        <div className="px-5 pt-6">
           <KeywordForm key={q} industryId={industry.id} initial={q} withButton={false} scope={scope} />
           {r.initialMonth ? (
             /* 검색어·산업이 바뀌면 고른 달·펼침을 새로 시작한다 */
@@ -114,20 +114,20 @@ async function Content({ searchParams }: Pick<PageProps<"/search">, "searchParam
               }}
             />
           ) : (
-            <div className="pt-[19px]" aria-live="polite">
+            <div className="pt-4" aria-live="polite">
               <ScopeChips data={chipData} />
               {/* 07-G 검색 결과 없음 */}
-              <div className="flex flex-col items-center pt-[58px] text-center">
+              <div className="mt-12 flex flex-col items-center rounded-md bg-card p-4 pt-8 text-center shadow-default">
                 <p className="t-lead">검색 결과가 없어요</p>
-                <p className="mt-[18px] max-w-[260px] t-text text-ink-2">
+                <p className="mt-3 max-w-[260px] t-body-sm text-ink-2">
                   {scope ? `${industries.find((i) => i.id === scope)?.name} 산업` : "전체 산업"}에서 ‘{q}’와 일치하는 사건이나 기사를 찾지
                   못했어요.
                 </p>
-                <DarkButtonLink href={searchHref(industry.id, undefined, undefined, scope)} className="mt-[52px]">
+                <DarkButtonLink href={searchHref(industry.id, undefined, undefined, scope)} className="mt-8">
                   다른 키워드로 검색하기
                 </DarkButtonLink>
-                <Link href={home} className="touch-48 mt-7 t-item active:opacity-60">
-                  {industry.name} 산업 홈으로 돌아가기 <span aria-hidden>&nbsp;›</span>
+                <Link href={home} className="touch-48 mt-4 t-label-md text-ink-3 active:text-ink">
+                  {industry.name} 산업 홈으로 돌아가기
                 </Link>
               </div>
             </div>

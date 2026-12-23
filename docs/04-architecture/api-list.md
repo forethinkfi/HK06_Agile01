@@ -13,12 +13,12 @@
 | 데이터베이스 | Supabase (PostgREST, `@supabase/supabase-js`) | 앱 서버(읽기), 팀원 PC 스크립트(쓰기) | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`(스크립트만) |
 | AI 요약 | Google Gemini API `generateContent` | 팀원 PC 스크립트(미리 만들기), 앱 서버(예비) | `GEMINI_API_KEY`, `GEMINI_MODEL`(선택), `GEMINI_API_BASE`(선택) |
 | 글꼴 | jsDelivr CDN (Pretendard) | 브라우저 | 없음 |
+| 이용 통계 | Google 태그 관리자·GA4 (`ga4-gtm-tracking-plan.md`) | 브라우저 | `GTM_ID`(없으면 꺼짐) |
 
 실제 연동이 **없는** 것:
 
 - **로그인:** 카카오·Google·이메일 버튼은 목업입니다. 외부 인증 API를 부르지 않고, 로그인 상태는 브라우저 sessionStorage 에만 둡니다 (`src/store/session.ts`).
 - **관심 산업·보관함:** 서버 API 없이 브라우저 localStorage 에 저장합니다.
-- **GA4·GTM:** 계획 문서만 있고 아직 붙이지 않았습니다 (`ga4-gtm-tracking-plan.md`).
 
 ## 1. 우리 앱 API (Next.js Route Handler)
 
@@ -30,7 +30,7 @@
 |---|---|---|---|
 | `GET /api/health` | 배포 확인. 데이터 출처(`supabase`/`mock`)와 AI 키 설정 여부(`configured`/`missing`)만 알려줌. 키 값은 내보내지 않음 | – | 배포 점검 |
 | `GET /api/industries` | 산업 목록 (`id`, `name`) | – | 관심 설정 |
-| `GET /api/industries/{id}/highlights` | 산업의 주요 흐름 (기간 2025-01..2026-12) | – | 홈 |
+| `GET /api/industries/{id}/highlights` | 산업의 주요 흐름 (기간 2026-01..2026-12) | – | 홈 |
 | `GET /api/industries/{id}/timeline` | 월별 주요 사건 | `from`, `to` (YYYY-MM) | 월별 주요 사건 |
 | `GET /api/events/{id}` | 사건 상세: 설명, 날짜, 상태, AI 요약 문장(`claims`), 전체 흐름, 전망, 근거 기사 수 | – | 사건 상세 |
 | `GET /api/events/{id}/articles` | 사건의 근거 기사 목록 (번호, 직접/관련 구분, 관련 이유) | `month=1` 이면 사건이 속한 달 기사만 | 사건 상세 · 그달 기사·근거 |
@@ -45,7 +45,7 @@
 | `q` | 검색어, 50자까지 |
 | `scope` | `all` 이면 전체 산업, 없으면 산업 하나 |
 | `industryId` | 산업 id, 기본값 `ai` |
-| `year` | 연도, 쉼표로 여러 개 (2025–2026) |
+| `year` | 연도 (2026) |
 | `m` | 달, 쉼표로 여러 개 (01–12). 없으면 고른 해 전체 |
 | `from`, `to` | YYYY-MM 범위 (year 대신 쓸 수 있음) |
 

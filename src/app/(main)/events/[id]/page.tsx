@@ -4,10 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { BackLink } from "@/components/layout/BackLink";
-import { headerAsideClass } from "@/components/layout/TopBar";
 import { ScrapButton } from "@/components/ui/ScrapButton";
 import { MemberOnly } from "@/components/ui/FlowLogin";
-import { Rule, SearchIconLink } from "@/components/wf";
+import { SearchIconLink, grayButtonClass } from "@/components/wf";
+import { SectionTitle } from "@/components/ui";
+import { cn } from "@/lib/utils";
 import { EventTabs, EventTimeline, ReopenSummaryButton, SummarySheet, type TimelineStepView } from "@/features/event/EventClient";
 import { EventOpenTracker, ScreenView, TrackedLink } from "@/components/analytics/Analytics";
 import { monthLabel, shortMonth, sourceNumbers, yearMonthLabel } from "@/lib/flow";
@@ -87,16 +88,16 @@ async function Content({ params, searchParams }: PageProps<"/events/[id]">) {
         eventMonth={month}
         evidenceCount={new Set(articles.map((a) => a.article.id)).size}
       />
-      <header className="app-header">
+      <header className="app-header torn-top">
         <BackLink href={`/timeline?industry=${event.industryId}&month=${month}`} label="사건 상세" toFlow />
         <div className="flex shrink-0 items-center gap-4">
-          <span className={`${headerAsideClass} font-normal`}>{shortDate(event.basisDate)} 기준</span>
+          <span className="t-meta text-ink-3">{shortDate(event.basisDate)} 기준</span>
           <SearchIconLink href={`/search?industry=${encodeURIComponent(event.industryId)}`} />
         </div>
       </header>
       <main className="flex flex-1 flex-col">
-        <div className="flex items-start justify-between gap-3 px-5 pt-[21px] pb-[17px]">
-          <h1 className="text-[20px] leading-[30px] font-bold tracking-[-0.02em]">
+        <div className="flex items-start justify-between gap-3 px-5 pt-6 pb-4">
+          <h1 className="t-lead">
             {monthText}
             <span aria-hidden>&nbsp;&nbsp;·&nbsp;&nbsp;</span>
             <span className="sr-only">, </span>
@@ -122,7 +123,7 @@ async function Content({ params, searchParams }: PageProps<"/events/[id]">) {
         </div>
 
         {event.status !== "published" && (
-          <div className="mx-5 mb-4 rounded-md bg-surface p-4 t-text" role="note">
+          <div className="mx-5 mb-4 rounded-md bg-highlight-soft p-4 t-body-sm" role="note">
             <strong className="font-bold">
               {event.status === "withdrawn" ? "이 사건은 흐름에서 내려갔어요." : "이 사건은 정정되었어요."}
             </strong>
@@ -136,9 +137,8 @@ async function Content({ params, searchParams }: PageProps<"/events/[id]">) {
           flow={
             <div className="flex flex-col px-5">
               <EventTimeline steps={steps} />
-              <Rule />
-              <Link href={`/events/${event.id}/related`} className="touch-48 self-start pt-[19px] pb-[19px] t-item active:opacity-60">
-                관련 기사 {articles.length}건 모아보기 <span aria-hidden>&nbsp;›</span>
+              <Link href={`/events/${event.id}/related`} className={cn(grayButtonClass, "mt-4 mb-6")}>
+                관련 기사 {articles.length}건 모아보기
               </Link>
               {/* 하단 탭 바 바로 위에 붙는 'AI 요약 다시 보기' (이 탭에만) */}
               <div className="sticky above-tabbar z-10 -mx-5 bg-paper px-5 pt-2 pb-5">
@@ -190,27 +190,29 @@ function SummaryBody({
   const unreviewed = status === "ai-draft" || claims.some((c) => c.aiSummary && !c.reviewed);
   return (
     <div aria-busy={status === "loading"}>
-      <div className="mt-[10px] flex items-baseline justify-between gap-3 pb-[16px]">
-        <p className="t-item-md">{event.title}</p>
-        <Link href={`/events/${event.id}/related`} className="touch-48 shrink-0 t-small font-bold text-ink-2 active:opacity-60">
-          출처 기사 {articles.length}건 <span aria-hidden>&nbsp;›</span>
+      {/* v1.15 AI 요약 · 뉴스 요약: 노란 형광펜 제목 + 오른쪽 코발트 기사 수, 아래 종이색 패널 */}
+      <div className="mt-6 flex items-start justify-between gap-3">
+        <p className="t-lead">
+          <span className="hl-underline">{event.title}</span>
+        </p>
+        <Link href={`/events/${event.id}/related`} className="touch-48 shrink-0 pt-1 t-label-md text-link active:text-link-pressed">
+          {articles.length}건<span className="sr-only"> 출처 기사 보기</span>
         </Link>
       </div>
-      <Rule />
       {claims.length === 0 ? (
-        <p className="pt-5 t-text text-ink-2" role="status">
+        <p className="mt-6 t-body-sm text-ink-2" role="status">
           {status === "loading"
             ? "AI(Gemini)가 근거 기사로 요약을 만들고 있어요. 잠시만 기다려 주세요."
             : "요약을 아직 준비하지 못했어요. 출처 기사에서 내용을 확인해 주세요."}
         </p>
       ) : (
-        <dl className="flex flex-col gap-[23px] pt-[18px]">
+        <dl className="mt-6 flex flex-col gap-3">
           {claims.map((c) => {
             const nums = sourceNumbers(event, c.sourceArticleIds);
             return (
-              <div key={c.section}>
+              <div key={c.section} className="rounded-md bg-paper p-3">
                 <div className="flex items-center justify-between">
-                  <dt className="t-small font-bold text-ink-2">{SECTION_TEXT[c.section]}</dt>
+                  <dt className="inline-flex h-[22px] items-center rounded-sm bg-card px-1.5 t-tag">{SECTION_TEXT[c.section]}</dt>
                   <ScrapButton
                     label="저장"
                     content={{
@@ -228,7 +230,7 @@ function SummaryBody({
                     }}
                   />
                 </div>
-                <dd className="mt-1 text-[15px] leading-[22px] tracking-[-0.02em]">
+                <dd className="mt-2 t-body-sm">
                   {c.text}
                   {nums.length > 0 && (
                     <span className="ml-1" aria-label={`근거 기사 ${nums.join(", ")}번`}>
@@ -242,7 +244,7 @@ function SummaryBody({
         </dl>
       )}
       {claims.length > 0 && (
-        <p className="mt-5 t-tiny text-ink-2">
+        <p className="mt-4 t-meta text-ink-2">
           {unreviewed
             ? "AI(Gemini)가 근거 기사로 만든 초안이에요. 검토 전이라 틀릴 수 있으니 번호로 출처 기사를 확인해 주세요."
             : "AI가 근거 기사로 쓴 요약이에요. 문장 끝 번호로 출처 기사를 확인할 수 있어요."}
@@ -259,15 +261,12 @@ function MonthPanel({ detail, monthText }: { detail: EventDetail; monthText: str
   const monthSteps = event.timeline.filter((s) => s.period.length > 7 && s.period.slice(0, 7) === detail.month);
   const summaryNums = event.monthSummary ? monthArticles.map((a) => a.number) : [];
   return (
-    <div className="flex flex-col px-5 pt-[34px]">
+    <div className="flex flex-col px-5 pt-8">
       <section aria-labelledby="month-summary-title">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id="month-summary-title" className="t-card">
-            {monthText} 기사 요약
-          </h2>
-          <span className="t-small font-bold text-ink-2">출처 기사 {monthArticles.length}건</span>
-        </div>
-        <p className="mt-[26px] t-text">
+        <SectionTitle id="month-summary-title" aside={<span className="t-label-sm text-link">출처 기사 {monthArticles.length}건</span>}>
+          {monthText} 기사 요약
+        </SectionTitle>
+        <p className="mt-8 rounded-md bg-card p-4 t-body-sm shadow-default">
           {event.monthSummary ??
             (monthSteps.length === 0
               ? `${monthText}에 정리된 요약이 아직 없어요.`
@@ -280,21 +279,18 @@ function MonthPanel({ detail, monthText }: { detail: EventDetail; monthText: str
         </p>
         {event.monthStatus && <p className="mt-3 t-small text-ink-2">{monthText} 당시 · {event.monthStatus}</p>}
       </section>
-      <Rule className="mt-[52px]" />
-      <section aria-labelledby="month-articles-title" className="pt-9">
-        <h2 id="month-articles-title" className="t-item-lg">
-          {monthText} 관련 기사
-        </h2>
+      <section aria-labelledby="month-articles-title" className="mt-20">
+        <SectionTitle id="month-articles-title">{monthText} 관련 기사</SectionTitle>
         {monthArticles.length === 0 ? (
           <p className="py-6 t-text text-ink-2">{monthText}에 나온 기사가 아직 없어요.</p>
         ) : (
-          <ul className="mt-[7px]">
+          <ul className="mt-8 flex flex-col gap-3">
             {monthArticles.map((a) => (
-              <li key={a.article.id} className="border-b border-line last:border-b-0">
+              <li key={a.article.id}>
                 <TrackedLink
                   href={`/articles/${a.article.id}?from=${encodeURIComponent(`/events/${event.id}?tab=month`)}`}
                   select={{ kind: "article", id: a.article.id, origin: "month_tab", eventId: event.id }}
-                  className="flex flex-col pt-[25px] pb-4 active:bg-surface"
+                  className="flex flex-col gap-2 p-4 paper-card"
                 >
                   <span className="t-small">
                     [{a.number}]
@@ -309,7 +305,7 @@ function MonthPanel({ detail, monthText }: { detail: EventDetail; monthText: str
                     {shortDate(a.article.publishedAt)}
                   </span>
                   <span className="mt-[27px] t-item">{a.article.title}</span>
-                  <span className="mt-[33px] self-end t-small font-bold text-ink-2">
+                  <span className="mt-[33px] self-end t-label-sm text-link">
                     기사 보기 <span aria-hidden>&nbsp;›</span>
                   </span>
                 </TrackedLink>

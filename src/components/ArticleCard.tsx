@@ -52,7 +52,7 @@ export function ArticleCard({
     </>
   );
   return (
-    <article className="flex gap-1 bg-surface py-4 pr-1 pl-4 shadow-default">
+    <article className="flex gap-1 bg-card py-4 pr-1 pl-4 shadow-default">
       {select ? (
         <TrackedLink href={href} select={select} className={linkClass}>
           {body}

@@ -1,23 +1,25 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { Newspaper, RouteArrowRight, ShoppingBag, UserRound, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { openFlowLogin } from "@/components/ui/FlowLogin";
 import { useSession } from "@/store/session";
 
 type TabId = "articles" | "flow" | "library" | "my";
 
-const TABS: { id: TabId; label: string; href: string }[] = [
-  { id: "articles", label: "전체 기사", href: "/articles" },
-  { id: "flow", label: "산업 흐름", href: "/timeline" },
-  { id: "library", label: "보관함", href: "/library" },
-  { id: "my", label: "내 설정", href: "/my" },
+const TABS: { id: TabId; label: string; href: string; icon: LucideIcon }[] = [
+  { id: "articles", label: "전체 기사", href: "/articles", icon: Newspaper },
+  { id: "flow", label: "월별 뉴스", href: "/timeline", icon: RouteArrowRight },
+  { id: "library", label: "보관함", href: "/library", icon: ShoppingBag },
+  { id: "my", label: "내 설정", href: "/my", icon: UserRound },
 ];
 
 /**
  * 지금 화면이 어느 탭에 속하는지 (와이어프레임 v2).
- * 전체 기사 목록과 거기서 연 기사는 '전체 기사', 내 설정·관심 산업 설정은 '내 설정', 나머지 흐름 화면은 '산업 흐름'.
+ * 전체 기사 목록과 거기서 연 기사는 '전체 기사', 내 설정·관심 산업 설정은 '내 설정', 나머지 흐름 화면은 '월별 뉴스'.
  */
 export function activeTab(pathname: string, from: string | null): TabId | null {
   if (pathname === "/" || pathname.startsWith("/login")) return null;
@@ -29,46 +31,62 @@ export function activeTab(pathname: string, from: string | null): TabId | null {
 }
 
 /**
- * 하단 탭 바 (와이어프레임 v2): 흰 바탕 70px, 위에 1px 회색 구분선(콘텐츠 폭 320).
- * 탭 4칸 같은 폭, 글자 14px. 선택한 탭은 굵은 글자 + 구분선 위 74×3 검은 표시.
- * 로그인하지 않았으면 '산업 흐름'을 눌렀을 때 02 로그인 안내를 띄운다.
+ * 하단 탭 바 (v1.15 §06): 본체 300×56 을 가운데, 화면 아래에서 20px 위에 둔다. 바탕은 종이색, 위쪽은 찢어진 종이 가장자리.
+ * 탭 4칸 같은 폭, 24px 루시드 아이콘만 보인다 (이름은 스크린 리더와 마우스 올렸을 때).
+ * v1.15 §06 하단바: 선택한 탭은 코발트 아이콘 + 아이콘 8px 위 24×4 코발트 표식, 나머지는 회색 아이콘.
+ * 표식은 하나만 두고, 탭을 누르면 누른 탭 위로 미끄러져 따라간다 (화면이 바뀌기 전에 먼저 움직인다).
+ * 로그인하지 않았으면 '월별 뉴스'를 눌렀을 때 02 로그인 안내를 띄운다.
  */
 export function BottomTabBar() {
   const pathname = usePathname();
   const from = useSearchParams().get("from");
   const session = useSession();
   const active = activeTab(pathname, from);
+  // 누른 탭: 주소가 바뀌기 전에 표식을 먼저 옮긴다. 주소가 바뀌면(from 이 달라지면) 실제 탭을 따른다
+  const [pressed, setPressed] = useState<{ id: TabId; from: string } | null>(null);
   if (!active) return null;
+  const shown = pressed && pressed.from === pathname ? pressed.id : active;
+  const shownIndex = TABS.findIndex((t) => t.id === shown);
   const member = session?.mode === "member";
   return (
     <>
-      {/* 고정된 탭 바(70px)에 마지막 내용이 가리지 않게 자리를 비운다 */}
-      <div aria-hidden className="h-[calc(70px+env(safe-area-inset-bottom))] shrink-0" />
+      {/* 고정된 탭 바(76px)에 마지막 내용이 가리지 않게 자리를 비운다 */}
+      <div aria-hidden className="h-[calc(76px+env(safe-area-inset-bottom))] shrink-0" />
       <nav
         aria-label="주요 메뉴"
-        className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[393px] bg-paper px-5 pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[393px] torn-bottom px-5 pb-[env(safe-area-inset-bottom)]"
       >
-        <ul className="grid h-[70px] grid-cols-4 border-t border-line">
+        <ul className="relative mx-auto mb-5 grid h-14 w-[300px] grid-cols-4">
+          {/* 칸 폭 75px, 표식 24px → 칸 가운데는 25.5px. 칸 사이를 미끄러져 옮긴다 */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-[10px] left-[25.5px] h-1 w-6 bg-link transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+            style={{ transform: `translateX(${shownIndex * 75}px)` }}
+          />
           {TABS.map((t) => {
             const on = t.id === active;
             return (
-              <li key={t.id} className="relative flex justify-center">
-                {on && <span aria-hidden className="absolute -top-0.5 h-[3px] w-[74px] bg-ink" />}
+              <li key={t.id} className="flex justify-center">
                 <Link
                   href={t.href}
+                  title={t.label}
                   aria-current={on ? "page" : undefined}
                   onClick={(e) => {
                     if (t.id === "flow" && session !== undefined && !member) {
                       e.preventDefault();
                       openFlowLogin("/timeline");
+                      return;
                     }
+                    setPressed({ id: t.id, from: pathname });
                   }}
                   className={cn(
-                    "flex h-full w-full justify-center pt-[22px] text-[14px] leading-[20px] tracking-[-0.02em] active:opacity-60",
-                    on ? "font-bold text-ink" : "text-ink-2",
+                    "flex h-full w-full justify-center pt-[22px] active:text-link",
+                    "transition-colors duration-300 motion-reduce:transition-none",
+                    t.id === shown ? "text-link" : "text-ink-2",
                   )}
                 >
-                  {t.label}
+                  <t.icon aria-hidden size={24} />
+                  <span className="sr-only">{t.label}</span>
                 </Link>
               </li>
             );
