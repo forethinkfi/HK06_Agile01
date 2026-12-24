@@ -4,6 +4,7 @@ import {
   groupByMonth,
   inRange,
   orderEventArticles,
+  rankArticles,
   searchArticles,
   sourceNumbers,
   eventMonth,
@@ -95,6 +96,24 @@ test("검색: 전체 산업을 켜면 다른 산업도 찾는다", () => {
 test("검색: 없는 키워드는 무관한 기사로 채우지 않는다", () => {
   assert.deepEqual(searchArticles("없는키워드xyz", articles, events, "semiconductor"), []);
   assert.deepEqual(searchArticles("   ", articles, events, "semiconductor"), []);
+});
+
+test("검색: 요약에만 언급된 기사는 tier 2 로, 제목·사건명 기사 뒤에 온다", () => {
+  const base = articles.find((a) => a.industryId === "semiconductor")!;
+  const titled = { ...base, id: "t-title", title: "제미나이 새 모델", fact: null, context: null, impact: null };
+  const mentioned = { ...base, id: "t-mention", title: "월마트 AI 동맹", fact: "제미나이 대화창에서 결제", publishedAt: "2026-12-31" };
+  const r = rankArticles("제미나이", [mentioned, titled], [], "semiconductor");
+  assert.deepEqual(
+    r.map((x) => [x.article.id, x.tier]),
+    [
+      ["t-title", 0],
+      ["t-mention", 2],
+    ],
+  );
+  assert.deepEqual(
+    searchArticles("제미나이", [mentioned, titled], [], "semiconductor").map((a) => a.id),
+    r.map((x) => x.article.id),
+  );
 });
 
 test("검색: 사건명으로도 찾는다", () => {

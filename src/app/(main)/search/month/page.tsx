@@ -37,6 +37,9 @@ async function Content({ searchParams }: Pick<PageProps<"/search/month">, "searc
   const scope = (await listIndustries()).some((i) => i.id === one(sp.scope)) ? one(sp.scope) : null;
   const r = await keywordResult(q, scope, month);
   const articles = r.articlesByMonth[month] ?? [];
+  // 제목·사건명에 검색어가 있는 기사를 먼저, 요약에만 언급된 기사는 아래 묶음으로 (각각 최신순)
+  const main = articles.filter((a) => !a.mention);
+  const mentioned = articles.filter((a) => a.mention);
   const n = Number(month.slice(5, 7));
   const back = searchHref(industry.id, q, month, scope);
   const here = `/search/month?${new URLSearchParams({ q, industry: industry.id, ...(scope ? { scope } : {}), month }).toString()}`;
@@ -51,16 +54,29 @@ async function Content({ searchParams }: Pick<PageProps<"/search/month">, "searc
       <main className="flex flex-1 flex-col">
         <div className="px-5 pt-6">
           <h1 className="t-heading-md">{q}</h1>
-          <SectionTitle className="mt-8" aside={articles.length > 1 && <span className="t-label-sm text-ink-2">최신순</span>}>
-            {n}월 관련 기사 {articles.length}건
+          <SectionTitle className="mt-8" aside={main.length > 1 && <span className="t-label-sm text-ink-2">최신순</span>}>
+            {n}월 관련 기사 {main.length}건
           </SectionTitle>
           <div className="mt-8">
-            {articles.length === 0 ? (
-              <p className="rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">{n}월에 ‘{q}’ 관련 기사가 없어요.</p>
+            {main.length === 0 ? (
+              <p className="rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">
+                {mentioned.length ? `${n}월에는 제목에 ‘${q}’ 들어간 기사가 없어요.` : `${n}월에 ‘${q}’ 관련 기사가 없어요.`}
+              </p>
             ) : (
-              <ArticleRows articles={articles} from={here} large />
+              <ArticleRows articles={main} from={here} large />
             )}
           </div>
+          {mentioned.length > 0 && (
+            <section aria-labelledby="mentioned-title" className="mt-12">
+              <SectionTitle as="h2" id="mentioned-title" aside={mentioned.length > 1 && <span className="t-label-sm text-ink-2">최신순</span>}>
+                본문에 언급된 기사 {mentioned.length}건
+              </SectionTitle>
+              <p className="mt-2 t-body-sm text-ink-2">주제는 다르지만 기사 요약에 ‘{q}’ 언급이 있어요.</p>
+              <div className="mt-6">
+                <ArticleRows articles={mentioned} from={here} />
+              </div>
+            </section>
+          )}
           <div aria-hidden className="h-6" />
         </div>
         {r.summary && <KeywordSummary data={r.summary} />}

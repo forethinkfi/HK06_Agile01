@@ -110,7 +110,8 @@ function Item({ scrap, folders, state }: { scrap: Scrap; folders: Folder[]; stat
           </div>
         </section>
 
-        <div className="mt-8 flex h-[52px] items-center justify-between rounded-md bg-card px-4 shadow-default">
+        {/* Figma 21-A 의 사과 든 두더지는 오너 요청으로 일단 뺐다 (2026-12-24). 그 자리 간격 80 → 32 */}
+        <div className="relative mt-8 flex h-[52px] items-center justify-between rounded-md bg-card px-4 shadow-default">
           <span className="t-label-lg">{folderName}</span>
           <button type="button" onClick={() => setSheet("folder")} className="touch-48 t-label-md text-link active:text-link-pressed">
             폴더 이동 <span aria-hidden>&nbsp;›</span>

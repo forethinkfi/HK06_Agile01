@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 import { ScrapButton } from "@/components/ui/ScrapButton";
 import { darkButtonClass } from "@/components/wf";
 import { SectionTitle, sectionActionClass } from "@/components/ui";
-import { ChevronUp, X } from "lucide-react";
+import { ChevronUp } from "lucide-react";
+import { Mole } from "@/components/ui/Mole";
 import { readJSON, writeJSON } from "@/store/storage";
 import { prefsArea, readSession } from "@/store/session";
 import type { ScrapContent } from "@/store/library";
@@ -58,7 +59,7 @@ export function EventTabs({
         role="tablist"
         onKeyDown={onKeyDown}
         aria-label="사건 보기 방식"
-        className="sticky top-[72px] z-10 flex justify-center gap-[60px] bg-paper px-5"
+        className="sticky top-[112px] z-10 flex justify-center gap-[60px] bg-paper px-5"
       >
         {tabs.map((t) => {
           const on = tab === t.id;
@@ -97,7 +98,7 @@ export function EventTabs({
   );
 }
 
-// ───────────── 09 AI 요약 (아래에서 올라오는 시트) ─────────────
+// ───────────── 09 AI 요약 (가운데 팝업) ─────────────
 
 const OPEN_EVENT = "trandig:open-summary";
 const SEEN_KEY = "trandig.summarySeen";
@@ -113,12 +114,29 @@ function readSeen(): string[] {
 }
 
 /**
- * AI 요약 시트 (와이어프레임 v2 09): 사건을 처음 열 때만 저절로 열린다. 닫으면 타임라인(10).
- * 회색 막(38%) + 흰 시트(위 모서리 16, 손잡이 44×4). 'AI 요약 다시 보기'로 다시 연다.
+ * AI 요약 팝업 (Figma 'AI 요약 예시 1·2'): 사건을 처음 열 때만 저절로 열린다. 회색 막(38%) 위 가운데 흰 카드.
+ * 카드 위아래는 찢어진 종이 테, 오른쪽 위 북마크(사건 스크랩), 오른쪽 아래 쪽 표시.
+ * 1쪽 요약, 2쪽 근거 기사 + '닫기'. 옆으로 밀거나 쪽 표시를 눌러 넘긴다. 바깥을 누르거나 Esc 로 닫는다.
+ * 'AI 요약 다시 보기'로 다시 연다.
  */
-export function SummarySheet({ eventId, children }: { eventId: string; children: ReactNode }) {
+export function SummarySheet({
+  eventId,
+  scrap,
+  evidence,
+  children,
+}: {
+  eventId: string;
+  /** 오른쪽 위 북마크 (사건 스크랩 버튼) */
+  scrap?: ReactNode;
+  /** 2쪽: 근거 기사 목록 */
+  evidence: ReactNode;
+  /** 1쪽: 요약 */
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
+  const track = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     const seen = readSeen();
@@ -148,9 +166,20 @@ export function SummarySheet({ eventId, children }: { eventId: string; children:
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      d.showModal();
+      // 다시 열면 늘 1쪽부터
+      track.current?.scrollTo({ left: 0 });
+    }
     if (!open && d.open) d.close();
   }, [open]);
+
+  function goTo(i: number) {
+    const t = track.current;
+    if (!t) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    t.scrollTo({ left: i * t.clientWidth, behavior: reduce ? "auto" : "smooth" });
+  }
 
   return (
     <dialog
@@ -161,34 +190,68 @@ export function SummarySheet({ eventId, children }: { eventId: string; children:
           return;
         }
         setOpen(false);
+        setPage(0);
       }}
       onClick={(e) => {
         if (e.target === ref.current) setOpen(false);
       }}
       aria-labelledby="summary-title"
-      className="sheet-slide mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-[393px] rounded-t-[16px] bg-card p-0 text-ink backdrop:bg-scrim"
+      className="popup-pop m-auto w-[calc(100%-40px)] max-w-[353px] overflow-visible bg-transparent p-0 text-ink backdrop:bg-scrim"
     >
-      <div className="relative px-5 pt-3 pb-[calc(28px+env(safe-area-inset-bottom))]">
-        <span aria-hidden className="mx-auto block h-1 w-11 rounded-full bg-neutral-300" />
-        <div className="mt-4 flex items-center justify-between">
-          <h2 id="summary-title" className="flex items-center gap-3 t-lead">
-            <span aria-hidden className="h-1 w-6 shrink-0 bg-link" />
-            사건 AI 요약
-          </h2>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="사건 AI 요약 닫기"
-            className="touch-48 -mr-1 flex size-8 items-center justify-center active:text-action-pressed"
+      <h2 id="summary-title" className="sr-only">
+        사건 AI 요약
+      </h2>
+      <div className="relative flex flex-col items-center overflow-hidden rounded-md bg-card shadow-default">
+        <div aria-hidden className="torn-card-top shrink-0" />
+        <div
+          ref={track}
+          tabIndex={-1}
+          onScroll={(e) => {
+            const t = e.currentTarget;
+            setPage(Math.round(t.scrollLeft / Math.max(1, t.clientWidth)));
+          }}
+          className="flex w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain focus-visible:outline-none! [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          <section
+            aria-label="요약 1/2"
+            className="max-h-[calc(100dvh-280px)] w-full shrink-0 snap-start overflow-y-auto px-4 pt-6 pb-4"
           >
-            <X aria-hidden size={24} strokeWidth={2} />
-          </button>
+            {children}
+          </section>
+          <section
+            aria-label="근거 기사 2/2"
+            className="flex max-h-[calc(100dvh-280px)] w-full shrink-0 snap-start flex-col overflow-y-auto px-4 pt-6 pb-4"
+          >
+            {evidence}
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="mt-6 flex h-12 w-fit items-center rounded-md bg-action px-4 t-label-lg text-white active:bg-action-pressed"
+            >
+              닫기
+            </button>
+          </section>
         </div>
-        {children}
-        <button type="button" onClick={() => setOpen(false)} className={cn(darkButtonClass, "mt-8")}>
-          요약 닫고 타임라인 보기
-        </button>
+        <div aria-hidden className="torn-card-bottom shrink-0" />
+        {scrap && <div className="absolute top-3.5 right-4">{scrap}</div>}
+        {/* 쪽 표시: 고른 쪽은 24×4, 나머지는 4×4 */}
+        <div className="absolute right-7 bottom-5 flex items-center gap-2">
+          {[0, 1].map((i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={i === 0 ? "요약 보기" : "근거 기사 보기"}
+              aria-current={page === i ? "true" : undefined}
+              onClick={() => goTo(i)}
+              className="touch-48 flex h-4 items-center"
+            >
+              <span aria-hidden className={cn("block h-1 rounded-full bg-ink transition-[width] duration-200", page === i ? "w-6" : "w-1")} />
+            </button>
+          ))}
+        </div>
       </div>
+      {/* Figma: 카드 왼쪽 아래에서 신문 읽는 두더지 */}
+      <Mole pose="news" height={75} className="absolute bottom-1 left-2" />
     </dialog>
   );
 }

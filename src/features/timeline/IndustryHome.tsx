@@ -1,26 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { useMemberOnly } from "@/components/ui/FlowLogin";
-import { Chevron, DarkButtonLink, KeywordSearchLink, grayButtonClass } from "@/components/wf";
+import { DarkButtonLink, KeywordSearchLink, grayButtonClass } from "@/components/wf";
 import { SectionTitle, sectionActionClass } from "@/components/ui";
 import { TrackedLink } from "@/components/analytics/Analytics";
 import { track } from "@/lib/analytics";
 import { newsLink } from "@/features/timeline/newsLink";
 import { ScrollRestorer } from "./FlowClient";
-import { useDragScroll } from "@/components/ui/useDragScroll";
 import { MonthStrip } from "./MonthStrip";
 import { NewsAlert, type NewsAlertItem } from "./NewsAlert";
 import { cn } from "@/lib/utils";
-import { CHANGE_KIND_TEXT, homeHref, shortDate, updatesSince, visitHome, type EventUpdate, type MonthEvent } from "@/lib/home";
+import { homeHref, shortDate, visitHome, type EventUpdate, type MonthEvent } from "@/lib/home";
 import { readPrefs, savePrefs, usePrefs } from "@/store/prefs";
 import { localToday, readVisit, saveVisit } from "@/store/visits";
 import { readFlowPosition, saveFlowPosition } from "@/store/flowPosition";
 import type { Industry } from "@/types/domain";
+import { Mole } from "@/components/ui/Mole";
 
 export interface IndustryHomeData {
   industry: Industry;
@@ -38,9 +37,6 @@ export interface IndustryHomeData {
   /** 맨 위 알림에 띄우는 최신 기사 */
   news: NewsAlertItem[];
 }
-
-/** 놓친 소식 카드는 앞의 몇 장만 넘겨 본다. 나머지는 '전체 보기'(05) */
-const CAROUSEL_MAX = 5;
 
 /** 월별 주요 뉴스는 처음에 3건만. 나머지는 '더보기' */
 const MONTH_NEWS_SHOWN = 3;
@@ -75,14 +71,19 @@ function Home({ data }: { data: IndustryHomeData }) {
   const { industry } = data;
   const [month, setMonth] = useState(data.initialMonth);
   const [expanded, setExpanded] = useState(data.initialExpanded);
-  // 방문 기록: undefined = 아직 안 읽음, null = 첫 방문(08)
-  const [since, setSince] = useState<string | null | undefined>(undefined);
-
+  // 더보기를 누르면 버튼 바로 위에 있던 뉴스(접힌 목록의 마지막)를 화면 맨 위로 올려 이어 읽게 한다
+  const pivotRef = useRef<HTMLLIElement>(null);
+  const scrollOnOpen = useRef(false);
   useEffect(() => {
-    const { since: s, next } = visitHome(readVisit(industry.id), localToday());
+    if (!expanded || !scrollOnOpen.current) return;
+    scrollOnOpen.current = false;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    pivotRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [expanded]);
+  // 방문 기록은 계속 남긴다 (놓친 소식 전체 화면이 지난 방문일을 쓴다)
+  useEffect(() => {
+    const { next } = visitHome(readVisit(industry.id), localToday());
     saveVisit(industry.id, next);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 기기 저장소는 하이드레이션 뒤에만 읽을 수 있다
-    setSince(s);
   }, [industry.id]);
 
   function selectMonth(m: string) {
@@ -106,6 +107,7 @@ function Home({ data }: { data: IndustryHomeData }) {
         hidden_count: hidden,
         hidden_individual_count: hidden,
       });
+    scrollOnOpen.current = open;
     setExpanded(open);
     // 주소가 바뀌면 저장해 둔 위치로 스크롤되므로 비운다
     saveFlowPosition({ ...readFlowPosition(), path: "", scrollY: 0 });
@@ -136,14 +138,6 @@ function Home({ data }: { data: IndustryHomeData }) {
         <ScrollRestorer />
         <NewsAlert industryId={industry.id} items={data.news} />
 
-        {since === undefined ? (
-          <div className="h-[100px]" />
-        ) : since === null ? (
-          <FirstVisit />
-        ) : (
-          <Missed industryId={industry.id} since={since} updates={updatesSince(data.updates, since, localToday())} />
-        )}
-
         <section aria-labelledby="monthly-title" className="mt-20">
           <SectionTitle
             id="monthly-title"
@@ -159,7 +153,12 @@ function Home({ data }: { data: IndustryHomeData }) {
           >
             월별 주요 뉴스
           </SectionTitle>
-          <div className="mt-8">
+          <div className="relative mt-8">
+            <YearStrip current={latestMonth.slice(0, 4)} />
+            {/* Figma 13: 연도 칸 위에 발을 딛고 선 두더지 (뉴스가 2건 이상인 달). 그림 아래 12px 은 빈 여백 */}
+            {events.length > 1 && <Mole pose="peek" height={60} className="absolute -top-[48px] right-12" />}
+          </div>
+          <div className="mt-4">
             <MonthStrip months={data.months} selected={month} onSelect={selectMonth} />
           </div>
           <div className="mt-4">
@@ -183,7 +182,11 @@ function Home({ data }: { data: IndustryHomeData }) {
               onClickCapture={() => saveFlowPosition({ ...readFlowPosition(), path: here, scrollY: window.scrollY })}
             >
               {shown.map((e, i) => (
-                <li key={e.id}>
+                <li
+                  key={e.id}
+                  ref={i === MONTH_NEWS_SHOWN - 1 ? pivotRef : undefined}
+                  className="scroll-mt-[124px]"
+                >
                   {/* 뉴스 카드 - 사실,원인,전망요약 '화이트' (v1.15 §10): 날짜, 제목 18/700, 12px 보조 설명 */}
                   <TrackedLink {...newsLink(e, here, i, year)} className="flex flex-col gap-2 rounded-md bg-card p-3 shadow-default active:bg-surface">
                     <span className="t-caption text-ink-2">{shortDate(e.date)}</span>
@@ -204,6 +207,12 @@ function Home({ data }: { data: IndustryHomeData }) {
             >
               {expanded ? "접기" : `더보기 (${hidden}건)`}
             </button>
+          )}
+          {/* Figma 15: 뉴스가 1건 이하인 달에는 목록 끝 오른쪽에서 갸웃하는 두더지 */}
+          {events.length <= 1 && (
+            <div className="relative z-[1] -mt-6 flex justify-end">
+              <Mole pose="question" height={90} />
+            </div>
           )}
         </section>
         <div className="h-6" />
@@ -309,138 +318,33 @@ function IndustrySwitcher({ industries, current }: { industries: Industry[]; cur
   );
 }
 
-/** 08 첫 방문: 다음 방문부터 놓친 소식이 이 자리에 */
-function FirstVisit() {
+/**
+ * 연도 칸 (Figma 13·15): 흰 패널 안 3칸. 데이터가 있는 해(올해)만 고른 상태로, 앞의 두 해는 '준비 중'.
+ */
+function YearStrip({ current }: { current: string }) {
+  const y = Number(current);
+  const years = [y - 2, y - 1, y];
   return (
-    <section aria-labelledby="first-visit-title" className="mt-20">
-      <SectionTitle id="first-visit-title">놓친 소식 표시</SectionTitle>
-      <div className="mt-8 rounded-md bg-card p-4 shadow-default">
-        <p className="t-heading-xs">다음 방문부터 놓친 소식이 여기에 표시돼요.</p>
-        <p className="mt-2 t-body-sm text-ink-2">관심 산업 소식을 모아 볼게요.</p>
-      </div>
-    </section>
-  );
-}
-
-/** 03 펼침 / 04 접힘: 놓친 소식 요약과 카드 넘겨 보기 */
-function Missed({ industryId, since, updates }: { industryId: string; since: string; updates: EventUpdate[] }) {
-  const [open, setOpen] = useState(true);
-  const count = updates.length;
-  const fresh = updates.filter((u) => u.kind === "new").length;
-  const changed = count - fresh;
-  const cards = updates.slice(0, CAROUSEL_MAX);
-  const showCards = open && count > 0;
-
-  return (
-    <section aria-labelledby="missed-title" className="mt-20">
-      {/* 소제목: 액션 가이드 '놓친 소식 n건' (누르면 접고 펼침) + 오른쪽 코발트 기준일 */}
-      <SectionTitle id="missed-title" aside={<span className="t-label-sm text-link">{shortDate(since)} 이후</span>}>
-        {count > 0 ? (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls="missed-cards"
-            onClick={() => setOpen((v) => !v)}
-            className="touch-48 flex items-center gap-2 active:text-action-pressed"
-          >
-            놓친 소식 {count}건
-            <Chevron up={open} />
-            <span className="sr-only">{open ? "접기" : "펼치기"}</span>
-          </button>
-        ) : (
-          <>놓친 소식 0건</>
-        )}
-      </SectionTitle>
-      {/* 소제목 슬롯 배경 O: 흰 패널(안쪽 16) 안에 전체 보기 버튼과 종이색 뉴스 카드 */}
-      <div className="mt-8 flex flex-col gap-4 rounded-md bg-card p-4 shadow-default">
-        <DarkButtonLink href={`/missed?industry=${encodeURIComponent(industryId)}`}>전체 보기</DarkButtonLink>
-        <p className="t-body-sm text-ink-2">
-          {count > 0 ? (
-            <>
-              새 사건 {fresh}건
-              <Dot />
-              사건 변화 {changed}건
-            </>
-          ) : (
-            "달라진 사건이 없어요"
-          )}
-        </p>
-        {showCards && <MissedCarousel id="missed-cards" cards={cards} />}
-      </div>
-    </section>
-  );
-}
-
-function Dot() {
-  return <span aria-hidden>&nbsp;·&nbsp;</span>;
-}
-
-/** 놓친 소식 카드 (264×151, 겹친 흰 종이). 옆 카드가 살짝 보이게 넘겨 본다. 아래에 점과 'n / 전체' */
-function MissedCarousel({ id, cards }: { id: string; cards: EventUpdate[] }) {
-  const ref = useRef<HTMLUListElement>(null);
-  const [index, setIndex] = useState(0);
-  const drag = useDragScroll<HTMLUListElement>();
-
-  function onScroll() {
-    const el = ref.current;
-    if (!el) return;
-    const step = 264 + 12;
-    setIndex(Math.min(cards.length - 1, Math.round(el.scrollLeft / step)));
-  }
-
-  return (
-    <div id={id}>
-      <ul
-        ref={ref}
-        onScroll={onScroll}
-        {...drag}
-        aria-label="놓친 소식"
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {cards.map((c, i) => (
-          <li
-            key={c.id}
-            aria-label={`${i + 1} / ${cards.length}`}
-            className="flex w-[264px] shrink-0 snap-start flex-col gap-3 paper-inset p-3"
-          >
-            {/* 뉴스 카드 - 사실,원인,전망요약 Default (v1.15 §10): 태그·날짜 / 오른쪽 코발트 뉴스 수, 제목 18, 12px 설명 */}
-            <span className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2">
-                <span className={cn("inline-flex h-[22px] items-center rounded-sm px-1.5 t-tag", c.kind === "status" ? "bg-highlight" : "bg-card")}>
-                  {CHANGE_KIND_TEXT[c.kind]}
-                </span>
-                <span className="t-caption text-ink-2">{shortDate(c.changedAt)}</span>
-              </span>
-              <Link href={`/events/${c.id}/related`} className="touch-48 t-caption text-link active:text-link-pressed">
-                뉴스 {c.articleCount}
-                <span className="sr-only">건, 근거 기사 보기</span>
-              </Link>
-            </span>
-            <TrackedTitle card={c} />
-            <span className="line-clamp-1 t-caption">{c.summary}</span>
+    <ul aria-label="연도" className="grid grid-cols-3 gap-3 rounded-md bg-card p-4 shadow-default">
+      {years.map((n) => {
+        const on = n === y;
+        return (
+          <li key={n}>
+            <button
+              type="button"
+              disabled={!on}
+              aria-current={on ? "true" : undefined}
+              className={cn(
+                "flex h-[52px] w-full flex-col items-center justify-center rounded-md",
+                on ? "bg-inverse t-label-lg text-white" : "bg-paper t-body-md text-ink-3",
+              )}
+            >
+              {n}
+              {!on && <span className="t-meta">준비 중</span>}
+            </button>
           </li>
-        ))}
-      </ul>
-      <div className="mt-4 flex items-center justify-between">
-        <span className="w-12" />
-        <span aria-hidden className="flex items-center gap-2">
-          {cards.map((c, i) => (
-            <span key={c.id} className={cn("h-1 rounded-full bg-ink transition-[width]", i === index ? "w-6" : "w-1")} />
-          ))}
-        </span>
-        <span className="w-12 text-right t-label-sm text-ink-2">
-          {index + 1} / {cards.length}
-        </span>
-      </div>
-    </div>
+        );
+      })}
+    </ul>
   );
 }
-
-function TrackedTitle({ card }: { card: EventUpdate }) {
-  return (
-    <Link href={`/events/${card.id}`} className="line-clamp-2 t-heading-xs active:text-action-pressed">
-      {card.title}
-    </Link>
-  );
-}
-

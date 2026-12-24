@@ -94,6 +94,7 @@ flowchart LR
 | AS-IS 검증 인터뷰 정리 | [docs/00-vision/interviews/as-is-interview-summary.md](docs/00-vision/interviews/as-is-interview-summary.md) |
 | 디자인 시스템 v1.5 (TREND DIG) | [docs/03-design/DESIGN-SYSTEM-v1.5.md](docs/03-design/DESIGN-SYSTEM-v1.5.md) |
 | 페르소나 (조현수) | [docs/08-research/persona/](docs/08-research/persona/) |
+| 설문·Maze 결과와 리서치 | [docs/08-research/](docs/08-research/) |
 | 아키텍처 · ADR | [docs/04-architecture/](docs/04-architecture/) |
 
 ## 시작하기

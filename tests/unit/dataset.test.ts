@@ -10,9 +10,9 @@ const data = JSON.parse(readFileSync(new URL("../../src/data/fallback/ai.json", 
   events: IssueEvent[];
 };
 
-test("대체 데이터: 기본 산업은 AI, 흐름이 있는 산업은 AI·자동차", () => {
+test("대체 데이터: 기본 산업은 AI, 흐름이 있는 산업은 AI·모빌리티", () => {
   assert.equal(data.industries[0].id, "ai");
-  assert.deepEqual(data.industries.filter((i) => i.hasFlow).map((i) => i.name), ["AI", "자동차"]);
+  assert.deepEqual(data.industries.filter((i) => i.hasFlow).map((i) => i.name), ["AI", "모빌리티"]);
   assert.ok(data.industries.every((i) => i.name !== "반도체"));
 });
 

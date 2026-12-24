@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { BackLink } from "@/components/layout/BackLink";
 import { ScrapButton } from "@/components/ui/ScrapButton";
+import type { ScrapContent } from "@/store/library";
 import { MemberOnly } from "@/components/ui/FlowLogin";
 import { SearchIconLink, grayButtonClass } from "@/components/wf";
 import { SectionTitle } from "@/components/ui";
@@ -79,6 +80,20 @@ async function Content({ params, searchParams }: PageProps<"/events/[id]">) {
     };
   });
 
+  // 사건 스크랩 (제목 옆 북마크와 AI 요약 팝업 북마크가 같은 항목)
+  const eventScrap: ScrapContent = {
+    kind: "event",
+    key: `event:${event.id}`,
+    title: event.title,
+    body: event.description,
+    meta: `${yearMonthLabel(month)} · ${detail.industryName}`,
+    eventId: event.id,
+    articleId: null,
+    url: null,
+    basisDate: event.basisDate,
+    aiSummary: false,
+    sources: [],
+  };
   return (
     <MemberOnly next={here}>
       <ScreenView type="event" industryId={event.industryId} />
@@ -103,23 +118,7 @@ async function Content({ params, searchParams }: PageProps<"/events/[id]">) {
             <span className="sr-only">, </span>
             {event.title}
           </h1>
-          <ScrapButton
-            label="스크랩"
-            className="mt-1.5"
-            content={{
-              kind: "event",
-              key: `event:${event.id}`,
-              title: event.title,
-              body: event.description,
-              meta: `${yearMonthLabel(month)} · ${detail.industryName}`,
-              eventId: event.id,
-              articleId: null,
-              url: null,
-              basisDate: event.basisDate,
-              aiSummary: false,
-              sources: [],
-            }}
-          />
+          <ScrapButton label="스크랩" className="mt-1.5" content={eventScrap} />
         </div>
 
         {event.status !== "published" && (
@@ -151,7 +150,11 @@ async function Content({ params, searchParams }: PageProps<"/events/[id]">) {
 
       </main>
 
-      <SummarySheet eventId={event.id}>
+      <SummarySheet
+        eventId={event.id}
+        scrap={<ScrapButton label="스크랩" content={eventScrap} />}
+        evidence={<SummaryEvidence detail={detail} />}
+      >
         {event.claims.length === 0 && aiSummaryEnabled() ? (
           <Suspense fallback={<SummaryBody detail={detail} claims={event.claims} status="loading" />}>
             <AiSummary detail={detail} />
@@ -161,6 +164,35 @@ async function Content({ params, searchParams }: PageProps<"/events/[id]">) {
         )}
       </SummarySheet>
     </MemberOnly>
+  );
+}
+
+/** AI 요약 팝업 2쪽 (Figma 'AI 요약 예시 2'): 근거 기사마다 날짜 · '기사 보러 가기', 제목, 한 줄 설명 */
+function SummaryEvidence({ detail }: { detail: EventDetail }) {
+  const { event, orderedArticles } = detail;
+  return (
+    <>
+      <p className="t-label-lg">근거 기사 {orderedArticles.length}건</p>
+      <ul className="mt-4 flex flex-col gap-2">
+        {orderedArticles.map(({ number, article, relevance }) => (
+          <li key={article.id} className="rounded-md bg-paper p-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="t-meta text-ink-2">
+                [{number}] {shortDate(article.publishedAt)}
+              </span>
+              <Link
+                href={`/articles/${article.id}?from=${encodeURIComponent(`/events/${event.id}`)}`}
+                className="touch-48 shrink-0 t-label-sm text-link active:text-link-pressed"
+              >
+                기사 보러 가기<span className="sr-only">: {article.title}</span>
+              </Link>
+            </div>
+            <p className="mt-1 t-label-md">{article.title}</p>
+            <p className="mt-1 line-clamp-1 t-body-sm text-ink-2">{relevance ?? article.publisher}</p>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -191,8 +223,8 @@ function SummaryBody({
   return (
     <div aria-busy={status === "loading"}>
       {/* v1.15 AI 요약 · 뉴스 요약: 노란 형광펜 제목 + 오른쪽 코발트 기사 수, 아래 종이색 패널 */}
-      <div className="mt-6 flex items-start justify-between gap-3">
-        <p className="t-lead">
+      <div className="flex items-start justify-between gap-3 pr-8">
+        <p className="t-screen">
           <span className="hl-underline">{event.title}</span>
         </p>
         <Link href={`/events/${event.id}/related`} className="touch-48 shrink-0 pt-1 t-label-md text-link active:text-link-pressed">

@@ -329,24 +329,26 @@ body {
 }
 
 /*
- * 화면 상단 헤더 (v1.15 §06 상단 제목): 높이 72 = 위 24 + 제목 32 + 아래 16.
- * 아래 경계는 찢어진 종이(torn-top)로 그린다.
+ * 화면 상단 헤더 (Figma '바뀐 새 섹션' 상단 제목): 높이 88 = 위 40 + 제목 32 + 아래 16, 본문과는 64(헤더 아래 40 + 본문 위 24) 띄운다.
+ * 아래 경계는 찢어진 종이(torn-top)로 그린다. 찢긴 가장자리는 위에서 약 110px.
  */
 @utility app-header {
   position: sticky;
   top: 0;
   z-index: 20;
   display: flex;
-  min-height: 72px;
+  min-height: 88px;
+  margin-bottom: 40px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 24px 20px 16px;
+  padding: 40px 20px 16px;
 }
 
 /*
- * 찢어진 종이 프레임 (Figma '원본' 1398:8580): 위 제목줄과 아래 탭 바가 화면을 위아래로 감싼다.
- * 찢긴 가장자리와 그림자는 바 밖으로 약 20px 나온다. 누르기는 막지 않는다. sticky·fixed 이면서 z-index 가 있는 바에 쓴다.
+ * 찢어진 종이 프레임 (Figma '바뀐 새 섹션' 프레임이미지): 위 제목줄과 아래 탭 바가 화면을 위아래로 감싼다.
+ * 위 210px(가운데 기준으로 덮기), 아래 146px(늘려 채우고 뒤집기), 둘 다 불투명도 80%.
+ * 찢긴 가장자리가 제목·아이콘·글자보다 넉넉히 바깥에 오게 한다. 누르기는 막지 않는다. sticky·fixed 이면서 z-index 가 있는 바에 쓴다.
  */
 @utility torn-top {
   background-color: var(--color-paper);
@@ -355,8 +357,9 @@ body {
     position: absolute;
     inset: 0 0 auto;
     z-index: -1;
-    height: 96px;
-    background: url("/wf/torn-top.png") 50% -8px / 393px auto no-repeat;
+    height: 210px;
+    background: url("/wf/torn-top.png") 50% 50% / cover no-repeat;
+    opacity: 0.8;
     pointer-events: none;
   }
 }
@@ -367,16 +370,17 @@ body {
     position: absolute;
     inset: auto 0 env(safe-area-inset-bottom);
     z-index: -1;
-    height: 96px;
-    background: url("/wf/torn-bottom.png") 50% -32px / 393px auto no-repeat;
+    height: 146px;
+    background: url("/wf/torn-bottom.png") 0 0 / 100% 100% no-repeat;
+    opacity: 0.8;
     transform: rotate(180deg);
     pointer-events: none;
   }
 }
 
-/* 바닥 고정 버튼 영역: 하단 탭 바(본체 56 + 아래 20 = 76px) 바로 위에 붙는다 */
+/* 바닥 고정 버튼 영역: 하단 탭 바(81px)와 그 위 찢긴 종이 가장자리(바닥에서 약 112px)보다 위에 붙는다 */
 @utility above-tabbar {
-  bottom: calc(76px + env(safe-area-inset-bottom));
+  bottom: calc(120px + env(safe-area-inset-bottom));
 }
 
 /* 헤더 오른쪽 아이콘 버튼 (24px 아이콘, 누르는 영역 48px) */
@@ -436,5 +440,468 @@ dialog.sheet-slide[open]::backdrop {
   dialog.sheet-slide,
   dialog.sheet-slide::backdrop {
     transition: none;
+  }
+}
+
+/*
+ * 가운데 팝업 (사건 AI 요약): 살짝 작고 투명한 상태에서 커지며 떠오른다. 뒤 막은 서서히 짙어진다.
+ */
+dialog.popup-pop {
+  opacity: 0;
+  scale: 0.94;
+  transition:
+    opacity 240ms ease,
+    scale 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    overlay 320ms allow-discrete,
+    display 320ms allow-discrete;
+}
+dialog.popup-pop[open] {
+  opacity: 1;
+  scale: 1;
+}
+@starting-style {
+  dialog.popup-pop[open] {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+dialog.popup-pop::backdrop {
+  opacity: 0;
+  transition:
+    opacity 320ms ease,
+    overlay 320ms allow-discrete,
+    display 320ms allow-discrete;
+}
+dialog.popup-pop[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog.popup-pop[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.popup-pop,
+  dialog.popup-pop::backdrop {
+    transition: none;
+  }
+}
+
+/*
+ * AI 요약 카드의 찢어진 종이 테 (Figma AI_Summary 프레임이미지, public/wf/torn-card.webp 1536×1024).
+ * 카드(353)보다 넓은 393 폭으로 가운데 두고, 위는 97px, 아래는 94px 를 좌우로 뒤집어 쓴다. 본문과 32px 겹친다.
+ */
+@utility torn-card-top {
+  height: 97px;
+  width: 393px;
+  margin: 0 -20px -32px;
+  background: url("/wf/torn-card.webp") -70.8px -0.9px / 627.4px 417.8px no-repeat;
+  pointer-events: none;
+}
+@utility torn-card-bottom {
+  height: 94px;
+  width: 393px;
+  margin: -32px -20px 0;
+  background: url("/wf/torn-card.webp") -174px -284.1px / 567px 378.2px no-repeat;
+  transform: scaleX(-1);
+  pointer-events: none;
+}
+
+/*
+ * 스플래시 (components/Splash): 신문 0.5초 → 사선 띠 세 장을 0.25초 간격으로 말아 뜯음(0.5~1.9초) → 로고. 로고를 누르면 0.4초 동안 사라진다.
+ * 뜯는 순서 위 → 아래 → 가운데. 위·가운데는 왼쪽→오른쪽, 아래는 오른쪽→왼쪽.
+ * 평평한 종이를 clip-path 로 걷어 내는 선과 말린 종이(splash-roll)가 같은 속도로 움직인다.
+ * 움직임 줄이기를 켠 사람에게는 움직임 없이 로고 화면을 보여준다.
+ */
+html[data-splash="go"] .splash {
+  animation: splash-out 400ms ease forwards;
+}
+.splash-enter {
+  position: absolute;
+  z-index: 5;
+  left: 6.1%;
+  top: 31.7%;
+  width: 87.8%;
+  height: 45.8%;
+  cursor: pointer;
+}
+/* 다 뜯긴 뒤 로고가 천천히 숨 쉬듯 커졌다 작아지며 누를 수 있음을 알린다 */
+.splash-logo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: splash-tap-me 1700ms ease-in-out 2000ms infinite;
+}
+@keyframes splash-tap-me {
+  50% {
+    transform: scale(1.04);
+  }
+}
+html[data-splash="seen"] .splash {
+  display: none;
+}
+/* 393×852 비율을 지키며 화면을 덮는다. 그래야 clip-path 의 % 가 그림 좌표와 맞는다 */
+.splash-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, calc(100dvh * 393 / 852));
+  aspect-ratio: 393 / 852;
+  translate: -50% -50%;
+}
+.splash-shadow {
+  filter: drop-shadow(0 3px 8px #191b2140);
+}
+.splash-piece,
+.splash-flat {
+  position: absolute;
+  inset: 0;
+}
+.splash-piece-a {
+  z-index: 3;
+}
+.splash-piece-c {
+  z-index: 2;
+}
+.splash-piece-b {
+  z-index: 1;
+}
+.splash-flat,
+.splash-roll,
+.splash-curl {
+  animation-duration: 2000ms;
+  animation-fill-mode: both;
+}
+.splash-flat-a {
+  animation-name: splash-peel-a;
+}
+.splash-flat-c {
+  animation-name: splash-peel-c;
+}
+.splash-flat-b {
+  animation-name: splash-peel-b;
+}
+/* 말리는 종이는 감길수록 굵어진다 */
+.splash-curl {
+  transform-origin: 0 426px;
+}
+.splash-roll-a {
+  animation-name: splash-roll-a;
+}
+.splash-roll-c {
+  animation-name: splash-roll-c;
+}
+.splash-roll-b {
+  animation-name: splash-roll-b;
+}
+.splash-roll-a .splash-curl {
+  animation-name: splash-curl-a;
+}
+.splash-roll-c .splash-curl {
+  animation-name: splash-curl-c;
+}
+.splash-roll-b .splash-curl {
+  animation-name: splash-curl-b;
+}
+/* 뜯기 전에는 그림자와 흰 섬유를 숨겨 온전한 한 장으로 보이게 한다 */
+.splash-lift,
+.splash-edge-1,
+.splash-edge-2 {
+  animation: splash-lift 250ms linear 500ms both;
+}
+.splash-piece-c .splash-lift,
+.splash-edge-2 {
+  animation-delay: 750ms;
+}
+.splash-piece-b .splash-lift {
+  animation-delay: 1000ms;
+}
+/* 첫 띠가 움직이는 순간 치운다 */
+.splash-whole {
+  z-index: 4;
+  animation: splash-whole 1ms linear 520ms forwards;
+}
+@keyframes splash-whole {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes splash-peel-a {
+  0%,
+  25% {
+    clip-path: polygon(0% -10%, 200% -10%, 200% 110%, -28% 110%);
+    animation-timing-function: cubic-bezier(0.5, 0.05, 0.7, 0.75);
+  }
+  70%,
+  100% {
+    clip-path: polygon(146.3% -10%, 200% -10%, 200% 110%, 118.3% 110%);
+  }
+}
+@keyframes splash-roll-a {
+  0%,
+  25% {
+    transform: translateX(-55px);
+    visibility: visible;
+    animation-timing-function: cubic-bezier(0.5, 0.05, 0.7, 0.75);
+  }
+  70%,
+  100% {
+    transform: translateX(520px);
+    visibility: hidden;
+  }
+}
+@keyframes splash-curl-a {
+  0%,
+  25% {
+    transform: scaleX(0.3);
+    animation-timing-function: cubic-bezier(0.5, 0.05, 0.7, 0.75);
+  }
+  70%,
+  100% {
+    transform: scaleX(1.5);
+  }
+}
+@keyframes splash-peel-c {
+  0%,
+  37.5% {
+    clip-path: polygon(-100% -10%, 100% -10%, 128% 110%, -100% 110%);
+    animation-timing-function: cubic-bezier(0.5, 0.05, 0.7, 0.75);
+  }
+  82.5%,
+  100% {
+    clip-path: polygon(-100% -10%, -46.3% -10%, -18.3% 110%, -100% 110%);
+  }
+}
+@keyframes splash-roll-c {
+  0%,
+  37.5% {
+    transform: translateX(-55px);
+    visibility: visible;
+    animation-timing-function: cubic-bezier(0.5, 0.05, 0.7, 0.75);
+  }
+  82.5%,
+  100% {
+    transform: translateX(520px);
+    visibility: hidden;
+  }
+}
+@keyframes splash-curl-c {
+  0%,
+  37.5% {
+    transform: scaleX(0.3);
+    animation-timing-function: cubic-bezier(0.5, 0.05, 0.7, 0.75);
+  }
+  82.5%,
+  100% {
+    transform: scaleX(1.5);
+  }
+}
+@keyframes splash-peel-b {
+  0%,
+  50% {
+    clip-path: polygon(0% -10%, 200% -10%, 200% 110%, -28% 110%);
+    animation-timing-function: cubic-bezier(0.5, 0.05, 0.7, 0.75);
+  }
+  95%,
+  100% {
+    clip-path: polygon(146.3% -10%, 200% -10%, 200% 110%, 118.3% 110%);
+  }
+}
+@keyframes splash-roll-b {
+  0%,
+  50% {
+    transform: translateX(-55px);
+    visibility: visible;
+    animation-timing-function: cubic-bezier(0.5, 0.05, 0.7, 0.75);
+  }
+  95%,
+  100% {
+    transform: translateX(520px);
+    visibility: hidden;
+  }
+}
+@keyframes splash-curl-b {
+  0%,
+  50% {
+    transform: scaleX(0.3);
+    animation-timing-function: cubic-bezier(0.5, 0.05, 0.7, 0.75);
+  }
+  95%,
+  100% {
+    transform: scaleX(1.5);
+  }
+}
+@keyframes splash-lift {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes splash-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-splash="go"] .splash {
+    animation-duration: 0s;
+  }
+  .splash-piece,
+  .splash-whole {
+    display: none;
+  }
+  .splash-logo {
+    animation: none;
+  }
+}
+
+/*
+ * 로딩 (components/layout/PageLoading): 두더지는 제자리에서 땅을 파고, 흙·굴이 오른쪽 → 왼쪽으로 흘러간다.
+ * 흐르는 속도는 둘 다 그림 좌표 초당 200: 흙 한 장(1882) 9.41초, 굴 한 장(732) 3.66초.
+ * 두더지는 0.5초마다 흙벽으로 파고들었다(머리 숙임) 몸을 빼고, 그동안 앞발로 두 번 긁는다. 흙덩이가 벽에서 떨어져 앞발 아래로 굴러간다.
+ * 머리에서 땀방울이 튀고 볼을 타고 흐른다.
+ * 0.15초 기다렸다 나타나서, 금방 끝나는 로딩은 깜박이지 않는다.
+ */
+.dig {
+  background: #3f1a0b;
+  animation: dig-in 200ms ease 150ms both;
+}
+.dig-soil {
+  animation: dig-soil 9.41s linear infinite;
+}
+.dig-tunnel {
+  animation: dig-tunnel 3.66s linear infinite;
+}
+.dig-mole {
+  transform-box: view-box;
+  transform-origin: 430px 1000px;
+  animation: dig-mole 0.5s ease-in-out infinite;
+}
+.dig-pebble {
+  opacity: 0;
+  animation: dig-pebble 0.5s ease-in infinite;
+}
+.dig-arm {
+  transform-box: view-box;
+  transform-origin: 585px 972px;
+  animation: dig-arm 0.25s ease-in-out infinite alternate;
+}
+.dig-sweat {
+  opacity: 0;
+  animation: dig-sweat-back 0.9s ease-out infinite;
+}
+.dig-sweat-up {
+  animation-name: dig-sweat-up;
+}
+.dig-sweat-slide {
+  animation: dig-sweat-slide 1.3s ease-in infinite;
+}
+@keyframes dig-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dig-soil {
+  to {
+    transform: translateX(-1882px);
+  }
+}
+@keyframes dig-tunnel {
+  to {
+    transform: translateX(-732px);
+  }
+}
+@keyframes dig-mole {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  45% {
+    transform: translate(10px, 3px) rotate(2deg);
+  }
+  75% {
+    transform: translate(-4px, -2px) rotate(-1deg);
+  }
+}
+@keyframes dig-pebble {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-90px, 70px) rotate(-120deg);
+  }
+}
+@keyframes dig-arm {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+@keyframes dig-sweat-back {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-10px, -10px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-46px, 26px) scale(0.9);
+  }
+}
+@keyframes dig-sweat-up {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(4px, -16px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(22px, 18px) scale(0.9);
+  }
+}
+@keyframes dig-sweat-slide {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(3px, 34px) scale(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dig,
+  .dig-soil,
+  .dig-tunnel,
+  .dig-mole,
+  .dig-arm {
+    animation: none;
+  }
+  .dig-sweat {
+    animation: none;
+    opacity: 1;
+  }
+  .dig-pebble {
+    animation: none;
+    opacity: 1;
   }
 }

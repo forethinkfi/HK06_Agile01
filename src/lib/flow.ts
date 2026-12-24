@@ -230,8 +230,24 @@ export function searchArticles(
   articles: Article[],
   events: IssueEvent[],
   industryId: string | null,
-  range: { from?: string | null; to?: string | null; months?: string[] | null } = {},
+  range: SearchRange = {},
 ): Article[] {
+  return rankArticles(query, articles, events, industryId, range).map((r) => r.article);
+}
+
+type SearchRange = { from?: string | null; to?: string | null; months?: string[] | null };
+
+/** 검색어가 걸린 곳: 0 기사 제목, 1 연결된 사건명, 2 요약(사실·맥락·영향)에만 언급 */
+export type MatchTier = 0 | 1 | 2;
+
+/** searchArticles 와 같은 결과·순서에, 기사마다 어디서 걸렸는지(tier)를 붙인다 */
+export function rankArticles(
+  query: string,
+  articles: Article[],
+  events: IssueEvent[],
+  industryId: string | null,
+  range: SearchRange = {},
+): { article: Article; tier: MatchTier }[] {
   const q = normalizeQuery(query);
   // 키워드도 기간도 없으면 찾지 않는다. 기간만 고르면 그 기간의 기사를 보여준다
   if (!q && !range.from && !range.to && !range.months?.length) return [];
@@ -249,13 +265,13 @@ export function searchArticles(
   }
   const has = (text: string) => terms.every((t) => text.includes(t));
   // 0: 제목, 1: 제목+사건명, 2: 요약까지. 키워드가 없으면 모두 0
-  const tier = new Map<string, number>();
+  const tier = new Map<string, MatchTier>();
   for (const a of articles) {
     const title = a.title.toLowerCase();
     const withEvents = [title, ...(eventTitlesByArticle.get(a.id) ?? [])].join(" ").toLowerCase();
     const all = [withEvents, a.fact, a.context, a.impact].filter(Boolean).join(" ").toLowerCase();
     const t = has(title) ? 0 : has(withEvents) ? 1 : has(all) ? 2 : -1;
-    if (t >= 0) tier.set(a.id, t);
+    if (t !== -1) tier.set(a.id, t);
   }
   return articles
     .filter((a) => industryId === null || a.industryId === industryId)
@@ -268,7 +284,8 @@ export function searchArticles(
         tier.get(a.id)! - tier.get(b.id)! ||
         Number(directIds.has(b.id)) - Number(directIds.has(a.id)) ||
         b.publishedAt.localeCompare(a.publishedAt),
-    );
+    )
+    .map((article) => ({ article, tier: tier.get(article.id)! }));
 }
 
 /** YYYY-MM-DD → 2026.01.15 */

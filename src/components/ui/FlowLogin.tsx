@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { signIn, useSession, type Provider } from "@/store/session";
 import { readPrefs } from "@/store/prefs";
@@ -103,12 +104,14 @@ export function FlowLoginHost() {
     >
       {/* v1.15 하단 시트: 흰 표면, 좌우 20·상하 24, 설명 슬롯과 버튼 슬롯 */}
       <div className="flex flex-col px-5 pt-6 pb-[calc(24px+env(safe-area-inset-bottom))]">
+        {/* Figma 02 로그인 안내: 제목 위 가운데 trendig 로고 (스플래시와 같은 그림 945×476) */}
+        <Image src="/splash-logo.webp" alt="trendig" width={200} height={101} priority className="mb-6 self-center" />
         <h2 id="flow-login-title" className="t-lead">
           {next?.title}
         </h2>
         <p className="mt-3 t-body-sm text-ink-2">{next?.description}</p>
         <div className="mt-8 flex flex-col gap-3">
-          <LoginButton dark onClick={() => login("kakao")}>
+          <LoginButton onClick={() => login("kakao")}>
             카카오로 시작하기
           </LoginButton>
           <LoginButton onClick={() => login("google")}>Google로 시작하기</LoginButton>
@@ -126,16 +129,13 @@ export function FlowLoginHost() {
   );
 }
 
-function LoginButton({ dark = false, onClick, children }: { dark?: boolean; onClick: () => void; children: string }) {
+/** Figma 02: 평소엔 흰 바탕·차콜 테두리. 누르는 동안만 차콜 바탕·흰 글자 */
+function LoginButton({ onClick, children }: { onClick: () => void; children: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={
-        dark
-          ? "h-[52px] w-full rounded-md bg-action px-4 t-label-lg text-white shadow-default active:bg-action-pressed"
-          : "h-[52px] w-full rounded-md paper-button px-4 t-label-lg text-ink"
-      }
+      className="h-[52px] w-full rounded-md border-[1.5px] border-ink bg-card px-4 t-label-lg text-ink active:bg-action active:text-white"
     >
       {children}
     </button>

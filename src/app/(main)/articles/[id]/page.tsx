@@ -14,6 +14,7 @@ import { formatDate, monthLabel } from "@/lib/flow";
 import { getArticleDetail } from "@/services/repository";
 import { cn } from "@/lib/utils";
 import { ArticleOpenTracker, ScreenView } from "@/components/analytics/Analytics";
+import { Mole } from "@/components/ui/Mole";
 
 export const metadata: Metadata = { title: "기사" };
 
@@ -116,7 +117,9 @@ async function Content({ params, searchParams }: PageProps<"/articles/[id]">) {
           {article.dateFromArticleKey && " (기사 키 기준)"}
         </p>
 
-        <section aria-label="기사 요약" className="mt-8 flex flex-col gap-8">
+        {/* Figma 18: '사실' 소제목 위 왼쪽에서 받아 적는 두더지 */}
+        <Mole pose="glasses" height={49} className="mt-6 -mb-2 ml-3" />
+        <section aria-label="기사 요약" className="flex flex-col gap-8">
           {parts.map((p) => (
             <div key={p.key}>
               <SectionTitle>{p.title}</SectionTitle>

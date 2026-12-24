@@ -7,7 +7,8 @@ import { ScreenView } from "@/components/analytics/Analytics";
 import { MemberOnly } from "@/components/ui/FlowLogin";
 import { DarkButtonLink } from "@/components/wf";
 import { SectionTitle } from "@/components/ui";
-import { KeywordFlow, KeywordForm, KeywordSummary, ScopeChips } from "@/features/search/KeywordViews";
+import { KeywordFlow, KeywordForm, KeywordSummary } from "@/features/search/KeywordViews";
+import { Mole } from "@/components/ui/Mole";
 import { searchHref } from "@/lib/keyword";
 import { monthParam } from "@/lib/http";
 import { getIndustryOrDefault, listIndustries } from "@/services/repository";
@@ -35,7 +36,7 @@ async function Content({ searchParams }: Pick<PageProps<"/search">, "searchParam
   const industry = await getIndustryOrDefault(one(sp.industry));
   if (!industry) return null;
   const home = `/timeline?industry=${encodeURIComponent(industry.id)}`;
-  // 검색 범위: 주소에 scope(산업)가 있으면 그 산업만, 없으면 전체 산업 (이동준 MVP 'AI와 자동차를 함께 검색하기')
+  // 검색 범위: 주소에 scope(산업)가 있으면 그 산업만, 없으면 전체 산업 (이동준 MVP 'AI와 모빌리티를 함께 검색하기')
   const industries = await listIndustries();
   const scope = industries.some((i) => i.id === one(sp.scope)) ? one(sp.scope) : null;
   const here = searchHref(industry.id, q || undefined, undefined, scope);
@@ -60,8 +61,9 @@ async function Content({ searchParams }: Pick<PageProps<"/search">, "searchParam
             withButton
             scope={scope}
             between={
-              <div className="mt-4">
-                <ScopeChips data={chipData} />
+              /* Figma 07-A: 검색칸 아래 오른쪽에서 손 흔드는 두더지 */
+              <div className="mt-3 flex justify-end pr-6">
+                <Mole pose="wave" height={77} />
               </div>
             }
           />
@@ -115,9 +117,8 @@ async function Content({ searchParams }: Pick<PageProps<"/search">, "searchParam
             />
           ) : (
             <div className="pt-4" aria-live="polite">
-              <ScopeChips data={chipData} />
               {/* 07-G 검색 결과 없음 */}
-              <div className="mt-12 flex flex-col items-center rounded-md bg-card p-4 pt-8 text-center shadow-default">
+              <div className="mt-8 flex flex-col items-center rounded-md bg-card p-4 pt-8 text-center shadow-default">
                 <p className="t-lead">검색 결과가 없어요</p>
                 <p className="mt-3 max-w-[260px] t-body-sm text-ink-2">
                   {scope ? `${industries.find((i) => i.id === scope)?.name} 산업` : "전체 산업"}에서 ‘{q}’와 일치하는 사건이나 기사를 찾지

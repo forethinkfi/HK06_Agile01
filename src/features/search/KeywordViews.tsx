@@ -3,7 +3,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useDragScroll } from "@/components/ui/useDragScroll";
 import { WfSheet } from "@/components/WfSheet";
 import { darkButtonClass, grayButtonClass } from "@/components/wf";
 import { SectionTitle } from "@/components/ui";
@@ -13,7 +12,6 @@ import { MonthStrip } from "@/features/timeline/MonthStrip";
 import { newsLink } from "@/features/timeline/newsLink";
 import { shortDate } from "@/lib/home";
 import { searchHref, type KeywordEvidence } from "@/lib/keyword";
-import { usePrefs } from "@/store/prefs";
 import { cn } from "@/lib/utils";
 
 /** 화면으로 내려보내는 가벼운 기사 */
@@ -22,6 +20,8 @@ export interface ArticleLite {
   title: string;
   publisher: string;
   publishedAt: string;
+  /** 제목·사건명이 아니라 요약에만 검색어가 언급된 기사 */
+  mention?: boolean;
 }
 
 export interface KeywordEventLite {
@@ -90,7 +90,7 @@ export function KeywordForm({
           maxLength={50}
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="사건명, 기업명, 키워드"
+          placeholder="예: AI, 모빌리티"
           className="h-full min-w-0 flex-1 bg-transparent t-body-md outline-none focus-visible:outline-none placeholder:text-ink-2 [&::-webkit-search-cancel-button]:hidden"
         />
         {value && (
@@ -164,10 +164,7 @@ export function KeywordFlow({ data }: { data: KeywordFlowData }) {
   return (
     <>
       <section aria-label="키워드 흐름" className="pt-4">
-        <ScopeChips data={data} />
-        <div className="mt-4">
-          <MonthStrip months={data.months} selected={month} onSelect={selectMonth} variant="keyword" />
-        </div>
+        <MonthStrip months={data.months} selected={month} onSelect={selectMonth} variant="keyword" />
       </section>
 
       <section aria-labelledby="keyword-events-title" className="mt-12">
@@ -209,46 +206,6 @@ export function KeywordFlow({ data }: { data: KeywordFlowData }) {
       </section>
       <div aria-hidden className="h-6" />
     </>
-  );
-}
-
-/**
- * 검색 범위 칩 (이동준 MVP 키워드 검색): 전체 산업 + 흐름이 있는 산업·관심 산업. 높이 36, 모서리 4, 고른 칩은 차콜.
- * 'AI와 자동차를 함께 검색하기'처럼 여러 관심 산업을 한 번에 찾는 게 기본(전체 산업).
- */
-export function ScopeChips({ data }: { data: Pick<KeywordFlowData, "industryId" | "query" | "scope" | "industries"> }) {
-  const prefs = usePrefs();
-  const subscribed = prefs?.subscriptions.map((s) => s.industryId) ?? [];
-  // 흐름이 있는 산업은 관심 산업이 아니어도 견줘 볼 수 있게 함께 둔다 (07-H AI ↔ 07-I 자동차)
-  const withFlow = data.industries.filter((i) => i.hasFlow).map((i) => i.id);
-  const ids = [...new Set([...withFlow, ...subscribed, data.industryId, ...(data.scope ? [data.scope] : [])])];
-  const chips = [
-    { id: null, name: "전체 산업" },
-    ...ids.flatMap((id) => data.industries.filter((i) => i.id === id)),
-  ];
-  const drag = useDragScroll<HTMLUListElement>();
-  return (
-    <ul aria-label="검색 범위" {...drag} className="-mx-5 flex gap-2 overflow-x-auto px-5 select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {chips.map((c) => {
-        const on = (c.id ?? null) === data.scope;
-        return (
-          <li key={c.id ?? "all"} className="shrink-0">
-            <Link
-              href={searchHref(data.industryId, data.query, undefined, c.id)}
-              aria-current={on ? "true" : undefined}
-              replace
-              className={cn(
-                // v1.15 칩: 모서리 4, 고른 칩은 차콜·종이색 14 Medium, 나머지는 흰색·차콜 14 Regular
-                "touch-48 flex h-9 min-w-[72px] items-center justify-center rounded-sm px-3",
-                on ? "bg-inverse t-label-md text-paper" : "bg-card t-body-sm text-ink shadow-default active:bg-surface",
-              )}
-            >
-              {c.name}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 

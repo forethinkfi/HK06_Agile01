@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { TopBar, headerAsideClass } from "@/components/layout/TopBar";
+import { Mole } from "@/components/ui/Mole";
 import { DarkButtonLink, SearchIconLink } from "@/components/wf";
 import { SectionTitle, sectionActionClass } from "@/components/ui";
 import { ChevronDown } from "lucide-react";
@@ -55,6 +56,7 @@ async function Content({ searchParams }: Pick<PageProps<"/timeline/month">, "sea
       <ScreenView type="month_articles" industryId={industry.id} flowYear={month.slice(0, 4)} />
       <TopBar
         back={{ href: home, label: `${n}월 기사 모아보기` }}
+        deco={<Mole pose="camera" height={51} className="absolute top-[14px] left-[220px]" />}
         right={
           <>
             <span className={headerAsideClass}>{month.slice(0, 4)}년</span>

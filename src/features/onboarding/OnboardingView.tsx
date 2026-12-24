@@ -11,6 +11,7 @@ import { readPrefs, savePrefs, type Subscription } from "@/store/prefs";
 import { useSession } from "@/store/session";
 import { PageLoading } from "@/components/layout/PageLoading";
 import type { Industry } from "@/types/domain";
+import { Mole } from "@/components/ui/Mole";
 
 /** 20 관심 산업 설정 (이동준 MVP): 산업 검색, 여러 개 선택(2열 칩), 선택한 산업 목록. 저장하면 관심 산업 홈(08) */
 export function OnboardingView({ industries }: { industries: Industry[] }) {
@@ -116,6 +117,10 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
             })}
           </ul>
         )}
+        {/* Figma 20: 산업 칸 아래 오른쪽에서 전구 든 두더지 */}
+        <div className="relative z-[1] -mt-5 flex justify-end">
+          <Mole pose="idea" height={111} />
+        </div>
 
         <section aria-labelledby="picked-title" className="mt-12">
           <SectionTitle id="picked-title" marker={false}>

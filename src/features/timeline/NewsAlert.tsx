@@ -35,7 +35,7 @@ export function NewsAlert({ industryId, items }: { industryId: string; items: Ne
         >
           <Bot aria-hidden size={18} className="text-link" />
           <span className="flex-1 text-left">
-            <span className="text-link">{items.length}개</span>의 뉴스 요약
+            놓친 소식 <span className="text-link">{items.length}개</span>
           </span>
           <Chevron up={open} />
         </button>

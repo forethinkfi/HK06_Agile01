@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import Script from "next/script";
 import "./globals.css";
+import { Splash } from "@/components/Splash";
 import { FlowLoginHost } from "@/components/ui/FlowLogin";
 import { StorageWarning } from "@/components/layout/AppShellClient";
 import { SelectionGuard } from "@/components/analytics/Analytics";
@@ -21,7 +22,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const gtm = gtmId();
   return (
-    <html lang="ko">
+    <html lang="ko" suppressHydrationWarning>
       <head>
         {/* 글꼴 Noto Sans KR (와이어프레임 v2). 불러오지 못하면 시스템 글꼴을 쓴다 */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         )}
       </head>
       <body>
+        <Splash />
         {gtm && (
           <noscript>
             <iframe

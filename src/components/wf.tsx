@@ -77,10 +77,10 @@ export function DarkButtonLink(props: ComponentProps<typeof Link>) {
   return <Link {...props} className={cn(darkButtonClass, props.className)} />;
 }
 
-/** 하단 탭 바(76px) 바로 위에 붙어 있는 버튼 줄. 스크롤하지 않아도 보인다. main 의 마지막에 둔다 */
+/** 하단 탭 바와 찢긴 가장자리(120px) 바로 위에 붙어 있는 버튼 줄. 스크롤하지 않아도 보인다. main 의 마지막에 둔다 */
 export function StickyActions({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 -mx-5 mt-auto pt-5">
+    <div className="sticky bottom-[calc(120px+env(safe-area-inset-bottom))] z-10 -mx-5 mt-auto pt-5">
       <div className={cn("border-t border-line bg-paper px-5 pt-[10px] pb-5", className)}>{children}</div>
     </div>
   );
