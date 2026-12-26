@@ -113,7 +113,7 @@ function Organize({ scrap, folders }: { scrap: Scrap; folders: Folder[] }) {
         <section aria-labelledby="organize-folder" className="flex flex-col gap-8">
           <SectionTitle id="organize-folder">{kind} 폴더</SectionTitle>
           <div className="rounded-md bg-card p-4 shadow-default">
-            <ul className="grid grid-cols-[repeat(4,71px)] justify-between gap-y-6" aria-label="폴더 고르기">
+            <ul className="grid grid-cols-[repeat(auto-fill,71px)] justify-between gap-y-6" aria-label="폴더 고르기">
               {options.map((o) => {
                 const on = picked === o.id;
                 return (
@@ -175,6 +175,7 @@ function Organize({ scrap, folders }: { scrap: Scrap; folders: Folder[] }) {
             maxLength={30}
             onChange={(e) => setFolderName(e.target.value)}
             placeholder="예: 자율주행 PM 면접"
+            autoComplete="off"
             className="h-[52px] rounded-md bg-paper px-4 t-body-md outline-none focus-visible:ring-2 focus-visible:ring-ink"
           />
           <button type="submit" disabled={!folderName.trim()} className={buttonClass("primary")}>

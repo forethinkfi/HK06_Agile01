@@ -17,6 +17,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: "#f5f5f3",
+  // 다크 테마가 없으므로 브라우저가 색을 억지로 뒤집지 않게 한다
+  colorScheme: "only light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

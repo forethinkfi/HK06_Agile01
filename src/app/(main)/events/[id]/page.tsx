@@ -9,7 +9,7 @@ import { ScrapButton } from "@/components/ui/ScrapButton";
 import type { ScrapContent } from "@/store/library";
 import { MemberOnly } from "@/components/ui/FlowLogin";
 import { grayButtonClass } from "@/components/wf";
-import { NewsSummaryCard, SectionTitle } from "@/components/ui";
+import { NewsSummaryCard, SectionTitle, citationClass } from "@/components/ui";
 import { EventTabs, EventTimeline, ReopenSummaryButton, SummarySheet } from "@/features/event/EventClient";
 import { EventOpenTracker, ScreenView, TrackedLink } from "@/components/analytics/Analytics";
 import { monthLabel, sourceNumbers, yearMonthLabel } from "@/lib/flow";
@@ -195,8 +195,9 @@ function SummaryBody({
             : "요약을 아직 준비하지 못했어요. 출처 기사에서 내용을 확인해 주세요."}
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
-          <div className="t-body-sm text-ink-2">
+        <div className="flex flex-col gap-4">
+          {/* 문장(출처)마다 한 줄 띄워 단을 나눈다 (오너 요청 2026-12-26) */}
+          <div className="flex flex-col gap-4 t-body-sm text-ink-2">
             {claims.map((c) => {
               const nums = sourceNumbers(event, c.sourceArticleIds);
               return (
@@ -212,7 +213,7 @@ function SummaryBody({
                         href={`/articles/${source.article.id}?from=${encodeURIComponent(`/events/${event.id}`)}`}
                         aria-label={`근거 기사 ${n}: ${source.article.title}`}
                         title={source.article.title}
-                        className="relative ml-0.5 inline-flex size-4 align-[-1px] items-center justify-center rounded-sm text-[#73777D] after:absolute after:-inset-3 active:bg-link-soft"
+                        className={citationClass}
                       >
                         <SquareArrowOutUpRight aria-hidden size={12} strokeWidth={2} />
                       </Link>

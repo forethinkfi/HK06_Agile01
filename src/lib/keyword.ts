@@ -70,6 +70,13 @@ export interface KeywordEvidence {
   articleId: string;
 }
 
+export interface KeywordLine {
+  month: string;
+  text: string;
+  /** 이 문장이 나온 사건의 대표 기사 (없으면 null) */
+  source: KeywordEvidence | null;
+}
+
 /**
  * 키워드 전체 흐름 요약 (07-B): 맞는 사건을 시간순으로 이어 쓴다.
  * 문장은 사건마다 미리 정리된 요약(월 요약, 없으면 설명)이고, 근거는 사건마다 대표 기사 1건(직접 근거 중 최근 기사). 날짜는 그 기사의 발행일.
@@ -78,16 +85,16 @@ export function keywordSummary(
   events: IssueEvent[],
   articles: Article[],
   max = 5,
-): { lines: { month: string; text: string }[]; evidence: KeywordEvidence[] } {
+): { lines: KeywordLine[]; evidence: KeywordEvidence[] } {
   const asc = [...events].sort((a, b) => eventDate(a).localeCompare(eventDate(b)) || a.id.localeCompare(b.id)).slice(-max);
   const byId = new Map(articles.map((a) => [a.id, a]));
-  const evidence: KeywordEvidence[] = [];
-  for (const e of asc) {
+  const lines = asc.map((e) => {
     const a = leadArticle(e, byId);
-    if (a) evidence.push({ date: a.publishedAt, title: e.title, articleId: a.id });
-  }
-  return {
-    lines: asc.map((e) => ({ month: eventMonth(e), text: e.monthSummary ?? e.description })),
-    evidence,
-  };
+    return {
+      month: eventMonth(e),
+      text: e.monthSummary ?? e.description,
+      source: a ? { date: a.publishedAt, title: e.title, articleId: a.id } : null,
+    };
+  });
+  return { lines, evidence: lines.flatMap((l) => l.source ?? []) };
 }

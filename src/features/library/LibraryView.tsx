@@ -604,6 +604,7 @@ function LibraryBody({ scraps, folders, eventStates }: { scraps: Scrap[]; folder
       <input
         id="library-q"
         type="search"
+        autoComplete="off"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="스크랩과 메모 검색"
@@ -839,6 +840,7 @@ function LibraryBody({ scraps, folders, eventStates }: { scraps: Scrap[]; folder
             maxLength={30}
             onChange={(e) => setFolderName(e.target.value)}
             placeholder="예: 자율주행 PM 면접"
+            autoComplete="off"
             className="h-[52px] rounded-md bg-paper px-4 t-body-md outline-none focus-visible:ring-2 focus-visible:ring-ink"
           />
           <button type="submit" disabled={!folderName.trim()} className={buttonClass("primary")}>

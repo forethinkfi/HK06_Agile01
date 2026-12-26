@@ -258,6 +258,16 @@ body {
     outline-offset: 0;
   }
 }
+/* 브라우저 자동완성이 칠하는 하늘색 바탕을 없앤다: 바탕을 글자 모양으로만 남기고 글자색은 앱 색으로 (오너 요청 2026-12-26).
+   추천어에 마우스를 올린 미리보기 상태는 :autofill 로 잡히지 않아, 검색창 입력칸에는 늘 적용한다 */
+.paper-well input,
+input:-webkit-autofill {
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+input:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-ink);
+}
 /* 입력칸 안 글자칸의 파란 포커스 상자는 숨긴다 — 바깥 칸의 옅은 링이 포커스를 보여준다 */
 .paper-well input:focus-visible,
 .paper-well textarea:focus-visible {
@@ -380,7 +390,7 @@ body {
 
 /*
  * 찢어진 종이 프레임 (Figma '바뀐 새 섹션' 프레임이미지): 위 제목줄과 아래 탭 바가 화면을 위아래로 감싼다.
- * 위 210px(가운데 기준으로 덮기), 아래 146px(늘려 채우고 뒤집기), 둘 다 불투명도 80%.
+ * 위 210px(가운데 기준으로 덮기), 아래 146px(늘려 채우고 뒤집기), 불투명도는 100% (오너 요청 2026-12-26: 80% 면 스크롤한 글자가 비친다).
  * 찢긴 가장자리가 제목·아이콘·글자보다 넉넉히 바깥에 오게 한다. 누르기는 막지 않는다. sticky·fixed 이면서 z-index 가 있는 바에 쓴다.
  */
 @utility torn-top {
@@ -392,7 +402,6 @@ body {
     z-index: -1;
     height: 205px; /* Figma 2199:30292 프레임이미지 393×205: 찢긴 가장자리가 그림 위에서 약 105~115px */
     background: url("/wf/torn-top.png") 50% 50% / cover no-repeat;
-    opacity: 0.8;
     pointer-events: none;
   }
 }
@@ -405,7 +414,6 @@ body {
     z-index: -1;
     height: 92px; /* 오너 요청(2026-12-25): 얇게. 찢긴 가장자리가 아래에서 약 75px. 탭 바는 48px(표식 아래 52~56px)로 줄여 가장자리와 겹치지 않게 한다 */
     background: url("/wf/torn-bottom.png") 0 0 / 100% 100% no-repeat;
-    opacity: 0.8;
     transform: rotate(180deg);
     pointer-events: none;
   }

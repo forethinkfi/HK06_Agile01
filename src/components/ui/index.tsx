@@ -48,6 +48,10 @@ export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize
   return cn(buttonBase, buttonVariant[variant], buttonSize[size], extra);
 }
 
+/** AI 요약 문장 끝 출처 아이콘(Lucide square-arrow-out-up-right 12px, #73777D)의 누르는 칸 */
+export const citationClass =
+  "relative ml-0.5 inline-flex size-4 align-[-1px] items-center justify-center rounded-sm text-[#73777D] after:absolute after:-inset-3 active:bg-link-soft";
+
 export function Button({
   variant = "primary",
   size = "lg",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageLoading } from "@/components/layout/PageLoading";
@@ -50,14 +50,16 @@ function MemberSettings({
   prefs: Prefs;
 }) {
   const router = useRouter();
-  // 처음 연 때의 구독 산업을 칩으로 늘어놓는다. 칩을 눌러 해제해도 그 자리에 남아 다시 누르면 구독된다 (Figma 칩 토글)
-  const [shownIds] = useState(() =>
-    prefs.subscriptions.map((s) => s.industryId).filter((id) => industries.some((i) => i.id === id)),
-  );
+  // 구독 산업을 칩으로 늘어놓는다. 칩을 누르면 그때 목록을 붙잡아 두어, 해제해도 그 자리에 남고 다시 누르면 구독된다 (Figma 칩 토글)
+  const [heldIds, setHeldIds] = useState<string[] | null>(null);
+  const shownIds = heldIds ?? prefs.subscriptions.map((s) => s.industryId);
+  // 화면을 떠나도 Next 가 상태를 남겨 두므로(Activity) 붙잡은 목록을 놓아, 수정하기에서 저장하고 돌아오면 새 구독이 보이게 한다
+  useLayoutEffect(() => () => setHeldIds(null), []);
   const shown = shownIds.flatMap((id) => industries.filter((i) => i.id === id));
   const subscribed = (id: string) => prefs.subscriptions.some((s) => s.industryId === id);
 
   function toggle(id: string) {
+    setHeldIds(shownIds);
     const now = readPrefs();
     if (now.subscriptions.some((s) => s.industryId === id)) {
       const subscriptions = now.subscriptions.filter((s) => s.industryId !== id);

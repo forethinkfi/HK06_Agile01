@@ -295,6 +295,7 @@ function FolderPicker({
                 maxLength={30}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="새 폴더 이름"
+                autoComplete="off"
                 className="h-11 min-w-0 flex-1 rounded-md bg-paper px-3 t-body-sm text-ink placeholder:text-ink-3"
               />
               <button type="submit" disabled={!name.trim()} className={buttonClass("primary", "md", "shrink-0")}>

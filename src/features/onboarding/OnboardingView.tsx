@@ -2,12 +2,12 @@
 
 import { ChevronLeft, Search } from "lucide-react";
 import { TitleText } from "@/components/ui";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useLayoutEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { darkButtonClass, StickyActions } from "@/components/wf";
 import { afterOnboardingHref } from "@/lib/home";
 import { cn } from "@/lib/utils";
-import { readPrefs, savePrefs, type Subscription } from "@/store/prefs";
+import { readPrefs, savePrefs, usePrefs, type Subscription } from "@/store/prefs";
 import { useSession } from "@/store/session";
 import { PageLoading } from "@/components/layout/PageLoading";
 import type { Industry } from "@/types/domain";
@@ -27,26 +27,29 @@ export function OnboardingView({ industries }: { industries: Industry[] }) {
 
 function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: boolean }) {
   const router = useRouter();
-  // 처음 열 때 저장된 설정을 불러온다
-  const [subs, setSubs] = useState<Subscription[]>(() =>
-    // 이제 없는 산업(예전 분류)은 뺀다
-    readPrefs().subscriptions.filter((s) => industries.some((i) => i.id === s.industryId)),
-  );
+  // 고치기 전에는 저장된 설정을 그대로 보여 준다. 이제 없는 산업(예전 분류)은 뺀다
+  const prefs = usePrefs() ?? readPrefs();
+  const saved = prefs.subscriptions.filter((s) => industries.some((i) => i.id === s.industryId));
+  const [draft, setDraft] = useState<Subscription[] | null>(null);
+  const subs = draft ?? saved;
+  // 화면을 떠나도 Next 가 상태를 남겨 두므로(Activity) 고치던 목록을 버려, 내 설정에서 해제한 산업이 다음 저장 때 되살아나지 않게 한다
+  useLayoutEffect(() => () => setDraft(null), []);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
-  // 내 설정의 '수정하기'로 들어왔으면 저장만 하고 내 설정으로 돌아간다 (오너 요청 2026-12-26). 폼은 하이드레이션 뒤에 그려져 window 를 읽을 수 있다
-  const [fromMy] = useState(() => new URLSearchParams(window.location.search).get("from") === "my");
+  // 내 설정의 '수정하기'로 들어왔으면 저장만 하고 내 설정으로 돌아간다 (오너 요청 2026-12-26). 같은 화면에서 주소만 바뀌기도 해(하단 산업흐름 탭) 지금 주소를 읽는다
+  const fromMy = useSearchParams().get("from") === "my";
 
   const q = query.trim();
   const shown = q ? industries.filter((i) => i.name.includes(q)) : industries;
   const selected = (id: string) => subs.some((s) => s.industryId === id);
 
   function toggle(id: string) {
-    setSubs((prev) =>
-      prev.some((s) => s.industryId === id)
+    setDraft((d) => {
+      const prev = d ?? saved;
+      return prev.some((s) => s.industryId === id)
         ? prev.filter((s) => s.industryId !== id)
-        : [...prev, { industryId: id, notifyEnabled: true }],
-    );
+        : [...prev, { industryId: id, notifyEnabled: true }];
+    });
   }
 
   function save() {
@@ -108,6 +111,7 @@ function OnboardingForm({ industries, guest }: { industries: Industry[]; guest: 
               <input
                 id="industry-q"
                 type="search"
+                autoComplete="off"
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);

@@ -3,14 +3,14 @@
 import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Divider, HighlightNewsCard, TitleText, buttonClass } from "@/components/ui";
-import { Search, X } from "lucide-react";
+import { Divider, HighlightNewsCard, TitleText, buttonClass, citationClass } from "@/components/ui";
+import { Search, SquareArrowOutUpRight, X } from "lucide-react";
 import { TrackedLink } from "@/components/analytics/Analytics";
 import { MonthStrip } from "@/features/timeline/MonthStrip";
 import { ReopenSummaryButton, SummarySheet } from "@/features/event/EventClient";
 import { newsLink } from "@/features/timeline/newsLink";
 import { shortDate } from "@/lib/home";
-import { searchHref, type KeywordEvidence } from "@/lib/keyword";
+import { searchHref, type KeywordEvidence, type KeywordLine } from "@/lib/keyword";
 import { cn } from "@/lib/utils";
 
 /** 화면으로 내려보내는 가벼운 기사 */
@@ -41,7 +41,7 @@ export interface KeywordSummaryData {
   scopeText: string;
   /** 요약에 넣은 사건의 기간 '2026년 9월~12월' */
   rangeText: string;
-  lines: { month: string; text: string }[];
+  lines: KeywordLine[];
   evidence: KeywordEvidence[];
 }
 
@@ -84,6 +84,7 @@ export function KeywordForm({
           id={inputId}
           name="q"
           type="search"
+          autoComplete="off"
           enterKeyHint="search"
           maxLength={50}
           value={value}
@@ -406,16 +407,29 @@ export function KeywordSummary({ data, autoOpen = false }: { data: KeywordSummar
           <p className="t-heading-md">
             <span className="hl-underline">{data.query} 전체 요약</span>
           </p>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-4">
             <p className="t-meta text-ink-2">
               {data.scopeName} · {data.rangeText} · {data.scopeText}
             </p>
-            <div className="flex flex-col gap-1 t-body-sm text-ink-2">
-              {data.lines.map((l, i) => (
-                <p key={i}>{l.text}</p>
+            {/* 사건마다 한 줄 띄워 단을 나누고, 문장 끝 아이콘은 그 사건의 대표 기사로 (오너 요청 2026-12-26) */}
+            <div className="flex flex-col gap-4 t-body-sm text-ink-2">
+              {data.lines.map(({ text, source }, i) => (
+                <p key={i}>
+                  {text}
+                  {source && (
+                    <button
+                      type="button"
+                      onClick={() => openArticle(source.articleId)}
+                      aria-label={`대표 기사 보기: ${source.title}`}
+                      className={citationClass}
+                    >
+                      <SquareArrowOutUpRight aria-hidden size={12} strokeWidth={2} />
+                    </button>
+                  )}
+                </p>
               ))}
             </div>
-            <p className="t-meta text-ink-3">사건마다 정리된 요약을 시간순으로 모았어요. 옆으로 넘겨 근거 기사로 확인해 주세요.</p>
+            <p className="t-meta text-ink-3">사건마다 정리된 요약을 시간순으로 모았어요. 문장 끝 아이콘을 누르면 그 사건의 대표 기사로 가요.</p>
           </div>
         </div>
       </SummarySheet>

@@ -358,8 +358,9 @@ export function SummarySheet({
           >
             <X aria-hidden size={24} strokeWidth={2} />
           </button>
-          {/* 쪽 표시: 고른 쪽은 24×4, 나머지는 4×4. 두더지에 가리지 않게 왼쪽 아래 */}
-          <div className="absolute bottom-5 left-7 flex items-center gap-2">
+          {/* 쪽 표시: 고른 쪽은 24×4, 나머지는 4×4. 두더지에 가리지 않게 왼쪽 아래.
+              두 점이 붙어 있어 touch-48 이면 누르는 영역이 겹친다. 첫 점은 왼쪽, 둘째 점은 오른쪽으로 넓힌다 */}
+          <div className="absolute bottom-5 left-0 flex h-4 items-center">
             {[0, 1].map((i) => (
               <button
                 key={i}
@@ -367,7 +368,7 @@ export function SummarySheet({
                 aria-label={i === 0 ? "요약 보기" : "근거 기사 보기"}
                 aria-current={page === i ? "true" : undefined}
                 onClick={() => goTo(i)}
-                className="touch-48 flex h-4 items-center"
+                className={cn("flex h-12 shrink-0 items-center focus-visible:-outline-offset-2!", i === 0 ? "pr-1 pl-7" : "pr-10 pl-1")}
               >
                 <span aria-hidden className={cn("block h-1 rounded-full bg-ink transition-[width] duration-200", page === i ? "w-6" : "w-1")} />
               </button>
