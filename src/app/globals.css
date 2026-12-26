@@ -2,7 +2,7 @@
 
 /*
  * TREND DIG 디자인 시스템 v1.15 (2026-12-22, Editorial Highlight) 토큰.
- * 화면 배치는 와이어프레임을 따르고, 색·글자·모서리·그림자는 v1.15 값을 쓴다. 다크 모드는 없다.
+ * 화면 배치는 와이어프레임을 따르고, 색·글자·모서리·그림자는 v1.15 값을 쓴다. 다크 색은 아래쪽 "다크 모드" 블록 (오너 요청 2026-12-26).
  * 예외(대비 때문에 바꾼 값)는 docs/03-design/design-system-exceptions.md 에 적는다.
  */
 @theme {
@@ -965,6 +965,116 @@ html[data-splash="seen"] .splash {
   .dig-pebble {
     animation: none;
     opacity: 1;
+  }
+}
+
+/* 폴더 그림은 다크에서도 밝다 — 이름과 + 는 라이트 색 그대로 */
+img[src*="folder"] ~ .t-label-sm.text-ink {
+  color: #292d32;
+}
+img[src*="folder"] ~ .text-link {
+  color: #3155d9;
+  forced-color-adjust: none;
+}
+
+/*
+ * 다크 모드 (오너 요청 2026-12-26): 색만 바꾼다. 배치·그림 파일은 그대로다.
+ * 어두운 바탕 위 글자만 밝게 하고, 노란 바탕·폴더 위 글자는 라이트와 같은 차콜로 둔다.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-positive: #7cc787;
+    --color-positive-soft: #20351f;
+    --color-negative: #f0918d;
+    --color-negative-soft: #442a29;
+    --color-paper: #1a1c1e;
+    --color-card: #282b2f;
+    --color-surface: #363a3f;
+    --color-inverse: #4b5159;
+    --color-ink: #eceded;
+    --color-ink-2: #b4b8bd;
+    --color-ink-3: #a4a9af;
+    --color-action: #4b5159;
+    --color-action-pressed: #62686f;
+    --color-action-disabled: #44484d;
+    --color-link: #93a8ff;
+    --color-link-pressed: #b3c1ff;
+    --color-link-soft: #2a3355;
+    --color-link-strong: #b8c5ff;
+    --color-neutral-200: #363a3f;
+    --color-neutral-300: #44484d;
+    --color-neutral-400: #6b6f75;
+    --color-line: #4a4e53;
+    --color-line-strong: #4a4e53;
+    --color-sheet: #282b2f;
+    --color-scrim: #000000a6;
+  }
+  html,
+  body {
+    background: #101112;
+  }
+  /* 색 바탕 위 흰 글자가 읽히도록 바탕으로 쓸 때는 더 진한 값 */
+  .bg-link {
+    --color-link: #4566e8;
+    --color-link-pressed: #2445b8;
+  }
+  /* 글자 없는 막대·점은 상태 표시라 더 밝게 */
+  .bg-link:empty {
+    --color-link: #7d95ff;
+  }
+  .active\:text-action-pressed,
+  .header-icon {
+    --color-action-pressed: #b4b8bd;
+  }
+  .bg-negative {
+    --color-negative: #a73d3a;
+  }
+  .bg-ink-3 {
+    --color-ink-3: #696e74;
+  }
+  .text-paper {
+    --color-paper: #f5f5f3;
+  }
+  .bg-highlight,
+  .bg-highlight-soft {
+    --color-ink: #292d32;
+    --color-ink-2: #656a70;
+    --color-ink-3: #696e74;
+  }
+  .text-action-disabled {
+    --color-action-disabled: #92979d;
+  }
+  .text-\[\#73777D\] {
+    color: #a4a9af;
+  }
+  /* 형광펜 줄은 밝은 글자 뒤에 깔리므로 어둡게 */
+  .hl-underline {
+    --color-highlight: #80691c;
+  }
+  .mix-blend-multiply {
+    mix-blend-mode: normal;
+  }
+  dialog::backdrop {
+    --color-ink: #000;
+  }
+  /* 종이 그림은 같은 파일을 어둡게만 */
+  .torn-top::before,
+  .torn-bottom::before,
+  .torn-card-top,
+  .torn-card-bottom {
+    filter: brightness(0.24);
+  }
+  /* 남색 로고가 어두운 종이에 묻히지 않게 흰 테두리 */
+  img[src*="/figma/logo"] {
+    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+  }
+  /* 스플래시는 신문 그림이라 라이트 색 그대로, 밝기만 낮춘다 */
+  .splash {
+    --color-paper: #f5f5f3;
+    --color-card: #ffffff;
+    --color-ink: #292d32;
+    --color-neutral-300: #dddedc;
+    filter: brightness(0.85);
   }
 }
 

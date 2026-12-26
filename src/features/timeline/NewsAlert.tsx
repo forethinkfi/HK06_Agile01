@@ -31,7 +31,7 @@ export function NewsAlert({ industryId, items }: { industryId: string; items: Ne
         >
           <span className="flex flex-1 items-center gap-2">
             놓친 소식
-            <span className="flex h-[22px] min-w-[22px] items-center justify-center rounded-t-md rounded-br-md rounded-bl-sm bg-link px-px t-caption text-card">
+            <span className="flex h-[22px] min-w-[22px] items-center justify-center rounded-t-md rounded-br-md rounded-bl-sm bg-link px-px t-caption text-white">
               {items.length}
               <span className="sr-only">건</span>
             </span>

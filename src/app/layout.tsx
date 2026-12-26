@@ -16,9 +16,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f5f5f3",
-  // 다크 테마가 없으므로 브라우저가 색을 억지로 뒤집지 않게 한다
-  colorScheme: "only light",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1c1e" },
+  ],
+  // 다크 색을 직접 준다고 알려, 브라우저가 색을 억지로 뒤집지 않게 한다 (globals.css 맨 아래)
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
