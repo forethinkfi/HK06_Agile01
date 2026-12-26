@@ -528,6 +528,27 @@ dialog.popup-pop[open]::backdrop {
   }
 }
 
+/* 폴더 편집 중 바꿀 수 있는 폴더가 살짝 흔들린다 (오너 요청 2026-12-26). 이웃끼리 박자를 어긋나게 한다 */
+.folder-wiggle {
+  animation: folder-wiggle 320ms ease-in-out infinite alternate;
+}
+li:nth-child(even) .folder-wiggle {
+  animation-delay: -160ms;
+}
+@keyframes folder-wiggle {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folder-wiggle {
+    animation: none;
+  }
+}
+
 /*
  * AI 요약 카드의 찢어진 종이 테 (Figma AI_Summary 프레임이미지, public/wf/torn-card.webp 1536×1024).
  * 카드(353)보다 넓은 393 폭으로 가운데 두고, 위는 97px, 아래는 94px 를 좌우로 뒤집어 쓴다. 본문과 32px 겹친다.
