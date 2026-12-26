@@ -139,7 +139,21 @@ export function Splash() {
                 <rect x="20" y="79" width="305" height="1" />
                 <rect x="20" y="248" width="305" height="1" />
               </g>
-              <image className="splash-logo" href="/splash-logo.webp" x="68" y="84" width="212" height="107" />
+              {/* 로고와 'click' 은 한 묶음으로 숨 쉬듯 커졌다 작아진다 (.splash-logo).
+                  'click': 로고 왼쪽 위 21px, 앱 기본 글씨체(Noto Sans KR) 굵게·검은색(ink), 위 두 줄 선·로고 그림과 겹치지 않게 왼쪽 아래로 비켜 −18도 기울임 (오너 요청 2026-12-24) */}
+              <g className="splash-logo">
+                <image href="/splash-logo.webp" x="68" y="84" width="212" height="107" />
+                <text
+                  x="50"
+                  y="117"
+                  textAnchor="middle"
+                  transform="rotate(-18 50 110)"
+                  className="splash-click fill-ink"
+                  style={{ fontSize: 21, fontWeight: 700 }}
+                >
+                  click
+                </text>
+              </g>
               <rect x="36" y="221" width="273" height="9" className="fill-highlight" />
               <text x="172.5" y="226" textAnchor="middle" className="t-heading-sm fill-ink">
                 흩어진 뉴스를 산업의 흐름으로

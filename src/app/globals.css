@@ -2,7 +2,7 @@
 
 /*
  * TREND DIG 디자인 시스템 v1.15 (2026-12-22, Editorial Highlight) 토큰.
- * 화면 배치는 와이어프레임을 따르고, 색·글자·모서리·그림자는 v1.15 값을 쓴다. 다크 모드는 없다.
+ * 화면 배치는 와이어프레임을 따르고, 색·글자·모서리·그림자는 v1.15 값을 쓴다. 다크 색은 아래쪽 "다크 모드" 블록 (오너 요청 2026-12-26).
  * 예외(대비 때문에 바꾼 값)는 docs/03-design/design-system-exceptions.md 에 적는다.
  */
 @theme {
@@ -67,6 +67,17 @@
  * t-screen heading/medium 24 · t-lead·t-group heading/small 20 · t-card·t-item-lg heading/xsmall 18
  * t-item-md·t-item heading/section 16 · t-text body/small 14 · t-small·t-tiny metadata 12 · t-tag label/small 12
  */
+/*
+ * 화면 제목 (Figma TITLE_Page, v1.22 배치: 가운데). 글꼴은 오너 결정(2026-12-25)으로 기존 Noto Sans KR 그대로
+ * (비트로 코어는 라이선스상 웹 임베딩 금지). 크기·굵기는 예전 화면 제목(t-screen)과 같다.
+ */
+@utility t-page {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+  letter-spacing: -0.02em;
+}
 @utility t-screen {
   font-size: 24px;
   font-weight: 700;
@@ -229,15 +240,45 @@ body {
   outline-offset: 2px;
 }
 
-/* 검색창 (v1.7): 테두리 없이 흰 배경 + 기본 그림자. 입력 중에는 차콜 링으로 포커스를 보여준다 */
+/* 검색창 (v1.7): 테두리 없이 흰 배경 + 기본 그림자. 입력 중에는 옅은 회색 1px 링만 (오너 요청 2026-12-26: 차콜 2px·파란 상자는 과함) */
 .search-field {
   transition: box-shadow 150ms ease;
 }
 .search-field:focus-within {
-  box-shadow: inset 0 0 0 2px var(--color-ink);
+  box-shadow: var(--shadow-default), inset 0 0 0 1px #8b9096;
 }
 .search-field input:focus-visible {
   outline: none;
+}
+/* 입력 중 링 #8B9096 1px: 흰 바탕 대비 약 3.2:1 (비텍스트 3:1). 고대비(강제 색상) 모드에서는 그림자가 사라지므로 시스템 강조색 윤곽선 */
+@media (forced-colors: active) {
+  .paper-well:focus-within,
+  .search-field:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 0;
+  }
+}
+/* 브라우저 자동완성이 칠하는 하늘색 바탕을 없앤다: 바탕을 글자 모양으로만 남기고 글자색은 앱 색으로 (오너 요청 2026-12-26).
+   추천어에 마우스를 올린 미리보기 상태는 :autofill 로 잡히지 않아, 검색창 입력칸에는 늘 적용한다 */
+.paper-well input,
+input:-webkit-autofill {
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+input:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-ink);
+}
+/* 입력칸 안 글자칸의 파란 포커스 상자는 숨긴다 — 바깥 칸의 옅은 링이 포커스를 보여준다 */
+.paper-well input:focus-visible,
+.paper-well textarea:focus-visible {
+  outline: none;
+}
+/* 칸 자체가 입력칸(메모 textarea)이면 고대비 모드에서는 윤곽선을 남긴다 (Codex QA 2026-12-26) */
+@media (forced-colors: none) {
+  textarea.paper-well:focus-visible,
+  input.paper-well:focus-visible {
+    outline: none;
+  }
 }
 
 /* 형광펜 줄: 사건 타임라인의 현재 단계 날짜에만 쓴다 (줄바꿈해도 줄마다 그린다). 글자 뒤 아래쪽 7px, 좌우로 2px 넓게. 인라인 요소에 쓴다 */
@@ -292,13 +333,14 @@ body {
   }
 }
 
-/* 검색창·입력칸 (v1.15 §05): 흰 배경·모서리 8·기본 그림자·테두리 없음. 입력 중에는 차콜 링 */
+/* 검색창·입력칸 (v1.15 §05): 흰 배경·모서리 8·기본 그림자·테두리 없음. 입력 중에는 옅은 회색 1px 링 (오너 요청 2026-12-26) */
 @utility paper-well {
   border-radius: 8px;
   background-color: var(--color-card);
   box-shadow: var(--shadow-default);
+  transition: box-shadow 150ms ease;
   &:focus-within {
-    box-shadow: inset 0 0 0 2px var(--color-ink);
+    box-shadow: var(--shadow-default), inset 0 0 0 1px #8b9096;
   }
 }
 
@@ -329,25 +371,26 @@ body {
 }
 
 /*
- * 화면 상단 헤더 (Figma '바뀐 새 섹션' 상단 제목): 높이 88 = 위 40 + 제목 32 + 아래 16, 본문과는 64(헤더 아래 40 + 본문 위 24) 띄운다.
- * 아래 경계는 찢어진 종이(torn-top)로 그린다. 찢긴 가장자리는 위에서 약 110px.
+ * 화면 상단 헤더 (Figma TITLE_Page, v1.22 → 오너 요청 2026-12-26 으로 20px 줄임): 높이 72 = 위 16 + 제목 줄 32 + 아래 24 (제목 중심이 위에서 32),
+ * 본문과는 48(헤더 아래 24 + 본문 위 24) 띄워 첫 내용이 위에서 120 에 온다 (예전 140).
+ * 아래 경계는 찢어진 종이(torn-top)로 그린다. 그림을 20px 올려 찢긴 가장자리는 위에서 약 90px (제목과 겹치지 않고, 첫 내용과 약 30px).
  */
 @utility app-header {
   position: sticky;
   top: 0;
   z-index: 20;
   display: flex;
-  min-height: 88px;
-  margin-bottom: 40px;
+  min-height: 72px;
+  margin-bottom: 24px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 40px 20px 16px;
+  padding: 16px 20px 24px;
 }
 
 /*
  * 찢어진 종이 프레임 (Figma '바뀐 새 섹션' 프레임이미지): 위 제목줄과 아래 탭 바가 화면을 위아래로 감싼다.
- * 위 210px(가운데 기준으로 덮기), 아래 146px(늘려 채우고 뒤집기), 둘 다 불투명도 80%.
+ * 위 210px(가운데 기준으로 덮기), 아래 146px(늘려 채우고 뒤집기), 불투명도는 100% (오너 요청 2026-12-26: 80% 면 스크롤한 글자가 비친다).
  * 찢긴 가장자리가 제목·아이콘·글자보다 넉넉히 바깥에 오게 한다. 누르기는 막지 않는다. sticky·fixed 이면서 z-index 가 있는 바에 쓴다.
  */
 @utility torn-top {
@@ -355,11 +398,10 @@ body {
   &::before {
     content: "";
     position: absolute;
-    inset: 0 0 auto;
+    inset: -20px 0 auto; /* 오너 요청(2026-12-26): 프레임을 20px 올려 얇게 — 가장자리 약 85~95px */
     z-index: -1;
-    height: 210px;
+    height: 205px; /* Figma 2199:30292 프레임이미지 393×205: 찢긴 가장자리가 그림 위에서 약 105~115px */
     background: url("/wf/torn-top.png") 50% 50% / cover no-repeat;
-    opacity: 0.8;
     pointer-events: none;
   }
 }
@@ -370,17 +412,16 @@ body {
     position: absolute;
     inset: auto 0 env(safe-area-inset-bottom);
     z-index: -1;
-    height: 146px;
+    height: 92px; /* 오너 요청(2026-12-25): 얇게. 찢긴 가장자리가 아래에서 약 75px. 탭 바는 48px(표식 아래 52~56px)로 줄여 가장자리와 겹치지 않게 한다 */
     background: url("/wf/torn-bottom.png") 0 0 / 100% 100% no-repeat;
-    opacity: 0.8;
     transform: rotate(180deg);
     pointer-events: none;
   }
 }
 
-/* 바닥 고정 버튼 영역: 하단 탭 바(81px)와 그 위 찢긴 종이 가장자리(바닥에서 약 112px)보다 위에 붙는다 */
+/* 바닥 고정 버튼 영역: 하단 탭 바(66px)와 그 위 찢긴 종이 가장자리(바닥에서 약 75px)보다 위에 붙는다 */
 @utility above-tabbar {
-  bottom: calc(120px + env(safe-area-inset-bottom));
+  bottom: calc(80px + env(safe-area-inset-bottom));
 }
 
 /* 헤더 오른쪽 아이콘 버튼 (24px 아이콘, 누르는 영역 48px) */
@@ -484,6 +525,27 @@ dialog.popup-pop[open]::backdrop {
   dialog.popup-pop,
   dialog.popup-pop::backdrop {
     transition: none;
+  }
+}
+
+/* 폴더 편집 중 바꿀 수 있는 폴더가 살짝 흔들린다 (오너 요청 2026-12-26). 이웃끼리 박자를 어긋나게 한다 */
+.folder-wiggle {
+  animation: folder-wiggle 320ms ease-in-out infinite alternate;
+}
+li:nth-child(even) .folder-wiggle {
+  animation-delay: -160ms;
+}
+@keyframes folder-wiggle {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folder-wiggle {
+    animation: none;
   }
 }
 
@@ -765,7 +827,7 @@ html[data-splash="seen"] .splash {
  * 0.15초 기다렸다 나타나서, 금방 끝나는 로딩은 깜박이지 않는다.
  */
 .dig {
-  background: #3f1a0b;
+  background: #262a2f;
   animation: dig-in 200ms ease 150ms both;
 }
 .dig-soil {
@@ -904,4 +966,179 @@ html[data-splash="seen"] .splash {
     animation: none;
     opacity: 1;
   }
+}
+
+/* 폴더 그림은 다크에서도 밝다 — 이름과 + 는 라이트 색 그대로 */
+img[src*="folder"] ~ .t-label-sm.text-ink {
+  color: #292d32;
+}
+img[src*="folder"] ~ .text-link {
+  color: #3155d9;
+  forced-color-adjust: none;
+}
+
+/*
+ * 다크 모드 (오너 요청 2026-12-26): 색만 바꾼다. 배치·그림 파일은 그대로다.
+ * 어두운 바탕 위 글자만 밝게 하고, 노란 바탕·폴더 위 글자는 라이트와 같은 차콜로 둔다.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-positive: #7cc787;
+    --color-positive-soft: #20351f;
+    --color-negative: #f0918d;
+    --color-negative-soft: #442a29;
+    --color-paper: #1a1c1e;
+    --color-card: #282b2f;
+    --color-surface: #363a3f;
+    --color-inverse: #4b5159;
+    --color-ink: #eceded;
+    --color-ink-2: #b4b8bd;
+    --color-ink-3: #a4a9af;
+    --color-action: #4b5159;
+    --color-action-pressed: #62686f;
+    --color-action-disabled: #44484d;
+    --color-link: #93a8ff;
+    --color-link-pressed: #b3c1ff;
+    --color-link-soft: #2a3355;
+    --color-link-strong: #b8c5ff;
+    --color-neutral-200: #363a3f;
+    --color-neutral-300: #44484d;
+    --color-neutral-400: #6b6f75;
+    --color-line: #4a4e53;
+    --color-line-strong: #4a4e53;
+    --color-sheet: #282b2f;
+    --color-scrim: #000000a6;
+  }
+  html,
+  body {
+    background: #101112;
+  }
+  /* 색 바탕 위 흰 글자가 읽히도록 바탕으로 쓸 때는 더 진한 값 */
+  .bg-link {
+    --color-link: #4566e8;
+    --color-link-pressed: #2445b8;
+  }
+  /* 글자 없는 막대·점은 상태 표시라 더 밝게 */
+  .bg-link:empty {
+    --color-link: #7d95ff;
+  }
+  .active\:text-action-pressed,
+  .header-icon {
+    --color-action-pressed: #b4b8bd;
+  }
+  .bg-negative {
+    --color-negative: #a73d3a;
+  }
+  .bg-ink-3 {
+    --color-ink-3: #696e74;
+  }
+  .text-paper {
+    --color-paper: #f5f5f3;
+  }
+  .bg-highlight,
+  .bg-highlight-soft {
+    --color-ink: #292d32;
+    --color-ink-2: #656a70;
+    --color-ink-3: #696e74;
+  }
+  .text-action-disabled {
+    --color-action-disabled: #92979d;
+  }
+  .text-\[\#73777D\] {
+    color: #a4a9af;
+  }
+  /* 형광펜 줄은 밝은 글자 뒤에 깔리므로 어둡게 */
+  .hl-underline {
+    --color-highlight: #80691c;
+  }
+  .mix-blend-multiply {
+    mix-blend-mode: normal;
+  }
+  dialog::backdrop {
+    --color-ink: #000;
+  }
+  /* 종이 그림은 같은 파일을 어둡게만 */
+  .torn-top::before,
+  .torn-bottom::before,
+  .torn-card-top,
+  .torn-card-bottom {
+    filter: brightness(0.24);
+  }
+  /* 남색 로고가 어두운 종이에 묻히지 않게 흰 테두리 */
+  img[src*="/figma/logo"] {
+    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+  }
+  /* 스플래시는 신문 그림이라 라이트 색 그대로, 밝기만 낮춘다 */
+  .splash {
+    --color-paper: #f5f5f3;
+    --color-card: #ffffff;
+    --color-ink: #292d32;
+    --color-neutral-300: #dddedc;
+    filter: brightness(0.85);
+  }
+}
+
+/* 저장 완료 토스트 (components/ui/ScrapButton SavedToast): 위에서 내려온다 */
+.toast-drop {
+  animation: toast-drop 220ms ease-out both;
+}
+@keyframes toast-drop {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-drop {
+    animation: none;
+  }
+}
+
+/* 사건 상세 AI 요약 두더지 버튼 (features/event/EventClient ReopenSummaryButton): 3초마다 통통 */
+.mole-fab-hop {
+  transform-origin: 50% 100%;
+  animation: mole-fab-hop 3s ease-in-out 1.2s infinite;
+}
+@keyframes mole-fab-hop {
+  0%,
+  82%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  86% {
+    transform: translateY(0) scale(1.06, 0.92);
+  }
+  91% {
+    transform: translateY(-7px) scale(0.97, 1.04);
+  }
+  96% {
+    transform: translateY(0) scale(1.03, 0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mole-fab-hop {
+    animation: none;
+  }
+}
+
+/* 보관함 폴더 탭 시험안 (2026-12-26): 고른 탭 아래 양옆에 오목한 어깨(반지름 16)를 달아 흰 패널과 이어 보이게 */
+.folder-tab-on::before,
+.folder-tab-on::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.folder-tab-on::before {
+  left: -16px;
+  background: radial-gradient(circle at 0 0, transparent 15.5px, var(--color-card) 16px);
+}
+.folder-tab-on::after {
+  right: -16px;
+  background: radial-gradient(circle at 100% 0, transparent 15.5px, var(--color-card) 16px);
+}
+.folder-tab-on:first-child::before {
+  display: none;
 }

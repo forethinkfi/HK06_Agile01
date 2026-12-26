@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { articleParts } from "@/lib/articleParts";
 import { formatDate } from "@/lib/flow";
 import { LabelTag } from "@/components/ui";
 import { ScrapButton } from "@/components/ui/ScrapButton";
@@ -40,7 +41,7 @@ export function ArticleCard({
   const body = (
     <>
       {hasTags && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {number !== undefined && <span className="t-label-sm text-link">[{number}]</span>}
           {showLabel && article.label && <LabelTag label={article.label} on="surface" />}
         </div>
@@ -74,6 +75,7 @@ export function ArticleCard({
           url: article.url,
           basisDate: null,
           aiSummary: article.aiSummary,
+          parts: articleParts(article),
           sources: number !== undefined ? [number] : [],
         }}
       />

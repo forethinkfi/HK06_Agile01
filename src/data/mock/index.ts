@@ -12,7 +12,7 @@ export const BASIS_DATE = "2026-12-16";
 
 export const industries: Industry[] = [
   { id: "semiconductor", name: "반도체", hasFlow: true },
-  { id: "auto", name: "자동차", hasFlow: false },
+  { id: "auto", name: "모빌리티", hasFlow: false },
   { id: "power", name: "전력", hasFlow: false },
   { id: "battery", name: "배터리", hasFlow: false },
   { id: "display", name: "디스플레이", hasFlow: false },

@@ -3,6 +3,7 @@
  * 두더지는 굴 끝에서 오른쪽을 보고 제자리에서 땅을 파고, 흙과 굴이 오른쪽 → 왼쪽으로 흘러가 앞으로 파 나가는 것처럼 보인다.
  * 그림은 public/loading: soil(굴 없는 흙, 좌우 반전으로 이어 붙임) · tunnel(굴 구간 반복) · tunnel-end(굴 앞 끝)
  * · mole-body / mole-arm(두더지를 몸통과 앞발로 나눈 것, 같은 450×200 판에 같은 자리). 땀방울은 SVG 로 그린다.
+ * 흙·굴 그림은 앱 색(차콜 #292D32 ↔ 종이색 #F5F5F3) 사이 톤으로 다시 칠했다(오너 요청: 앱과 색 톤 맞추기). 두더지만 원래 색.
  * 움직임은 globals.css 의 .dig-*. 0.15초 안에 끝나는 로딩은 깜박이지 않게 아예 보이지 않는다.
  * 움직임 줄이기 설정이면 멈춘 그림만 보인다.
  */
@@ -52,8 +53,8 @@ export function PageLoading({ label = "소식을 파내는 중이에요" }: { la
           <g key={`${x}-${y}`} transform={`translate(${x} ${y})`}>
             <g className="dig-pebble" style={{ animationDelay: `${i * 0.1}s` }}>
               <g transform={`scale(${k})`}>
-                <polygon points="-11,3 -6,-9 5,-11 12,-1 7,9 -5,10" fill="#b9773f" />
-                <polygon points="-6,-9 5,-11 12,-1 1,0" fill="#e0a45f" />
+                <polygon points="-11,3 -6,-9 5,-11 12,-1 7,9 -5,10" fill="#8a8d91" />
+                <polygon points="-6,-9 5,-11 12,-1 1,0" fill="#c9c9c6" />
               </g>
             </g>
           </g>
@@ -76,7 +77,7 @@ export function PageLoading({ label = "소식을 파내는 중이에요" }: { la
           ))}
         </g>
       </svg>
-      <p className="absolute inset-x-0 top-[67%] mx-auto w-fit rounded-full bg-[#2a1208]/70 px-4 py-2 t-body-sm text-[#f6e3cf]">
+      <p className="absolute inset-x-0 top-[67%] mx-auto w-fit rounded-full bg-paper/12 px-4 py-2 t-body-sm text-paper">
         {label}
       </p>
     </div>

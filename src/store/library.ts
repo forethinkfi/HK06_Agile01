@@ -1,6 +1,7 @@
 "use client";
 
 import { readJSON, useStored, writeJSON } from "./storage";
+import type { ScrapPart } from "@/lib/articleParts";
 
 /**
  * 스크랩·보관함 (PRD FR-12).
@@ -34,6 +35,8 @@ export interface ScrapContent {
   aiSummary: boolean;
   /** 근거 번호 */
   sources: number[];
+  /** 기사: 저장 당시의 사실·맥락·영향 (예전 스크랩에는 없다) */
+  parts?: ScrapPart[];
 }
 
 export interface Scrap extends ScrapContent {
@@ -43,10 +46,25 @@ export interface Scrap extends ScrapContent {
   memo: string;
 }
 
+/** 폴더 종류: 기사 폴더 / 흐름 폴더(사건·요약·단계). 종류 없는 예전 폴더는 담긴 자료로 판단한다 */
+export type FolderKind = "article" | "flow";
+
 export interface Folder {
   id: string;
   name: string;
   createdAt: string;
+  kind?: FolderKind;
+}
+
+/** 스크랩 종류 → 들어갈 폴더 종류 */
+export function folderKindOf(kind: ScrapKind): FolderKind {
+  return kind === "article" ? "article" : "flow";
+}
+
+/** 이 폴더가 그 종류 폴더 목록에 보이는지: 종류가 같거나, 종류 없는 예전 폴더면 그 종류 자료가 들었을 때 */
+export function folderIsKind(folder: Folder, kind: FolderKind, scraps: Scrap[]): boolean {
+  if (folder.kind) return folder.kind === kind;
+  return scraps.some((s) => s.folderId === folder.id && folderKindOf(s.kind) === kind);
 }
 
 export interface Library {
@@ -66,7 +84,14 @@ function validate(v: unknown): Library | null {
   const folders = Array.isArray(l.folders)
     ? l.folders.flatMap((f): Folder[] =>
         f && typeof f === "object" && str(f.id) && str(f.name)
-          ? [{ id: f.id, name: f.name, createdAt: str(f.createdAt) ?? "" }]
+          ? [
+              {
+                id: f.id,
+                name: f.name,
+                createdAt: str(f.createdAt) ?? "",
+                ...(f.kind === "article" || f.kind === "flow" ? { kind: f.kind as FolderKind } : {}),
+              },
+            ]
           : [],
       )
     : [];
@@ -89,6 +114,14 @@ function validate(v: unknown): Library | null {
             basisDate: str(s.basisDate),
             aiSummary: s.aiSummary === true,
             sources: Array.isArray(s.sources) ? s.sources.filter((n: unknown) => typeof n === "number") : [],
+            ...(Array.isArray(s.parts)
+              ? {
+                  parts: s.parts.flatMap((p: unknown): ScrapPart[] => {
+                    const o = p as Record<string, unknown> | null;
+                    return o && str(o.label) && str(o.text) ? [{ label: o.label as string, text: o.text as string }] : [];
+                  }),
+                }
+              : {}),
             savedAt: str(s.savedAt) ?? "",
             folderId: str(s.folderId) && folderIds.has(s.folderId) ? s.folderId : null,
             memo: str(s.memo) ?? "",
@@ -137,16 +170,30 @@ export function setMemo(id: string, memo: string) {
   save({ ...lib, scraps: lib.scraps.map((s) => (s.id === id ? { ...s, memo: memo.slice(0, 1000) } : s)) });
 }
 
-export function moveScrap(id: string, folderId: string | null) {
-  const lib = readLibrary();
-  save({ ...lib, scraps: lib.scraps.map((s) => (s.id === id ? { ...s, folderId } : s)) });
+/** 이 스크랩을 넣을 수 있는 폴더인가: 종류가 맞거나, 종류 없는 예전 폴더 중 비었거나 같은 종류 자료가 든 폴더 */
+export function folderAccepts(folder: Folder, fk: FolderKind, scraps: Scrap[]): boolean {
+  if (folder.kind) return folder.kind === fk;
+  const inside = scraps.filter((s) => s.folderId === folder.id);
+  return inside.every((s) => folderKindOf(s.kind) === fk);
 }
 
-export function createFolder(name: string): Folder | null {
+/** 옮겼으면 true. 종류가 다른 폴더면 옮기지 않고 false */
+export function moveScrap(id: string, folderId: string | null): boolean {
+  const lib = readLibrary();
+  const scrap = lib.scraps.find((s) => s.id === id);
+  const folder = folderId ? lib.folders.find((f) => f.id === folderId) : null;
+  // 기사는 기사 폴더에만, 사건·요약·단계는 흐름 폴더에만 넣는다
+  if (!scrap || (folderId && (!folder || !folderAccepts(folder, folderKindOf(scrap.kind), lib.scraps.filter((s) => s.id !== id))))) return false;
+  save({ ...lib, scraps: lib.scraps.map((s) => (s.id === id ? { ...s, folderId } : s)) });
+  return true;
+}
+
+/** 새 폴더. kind 를 주면 기사 폴더·흐름 폴더로 나뉘어 그 탭에 보인다 */
+export function createFolder(name: string, kind?: FolderKind): Folder | null {
   const trimmed = name.trim().slice(0, 30);
   if (!trimmed) return null;
   const lib = readLibrary();
-  const folder: Folder = { id: newId("f"), name: trimmed, createdAt: new Date().toISOString() };
+  const folder: Folder = { id: newId("f"), name: trimmed, createdAt: new Date().toISOString(), ...(kind ? { kind } : {}) };
   save({ ...lib, folders: [...lib.folders, folder] });
   return folder;
 }

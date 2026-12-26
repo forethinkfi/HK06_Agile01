@@ -11,9 +11,9 @@ const CELLS = 5;
 
 /**
  * 월 선택 (v1.15 '월, 사건 다이얼' 가로형): 흰 패널(모서리 8·그림자·안쪽 16) 안에 52px 월 버튼 다섯 칸.
- * 가운데 고른 달은 차콜 프라이머리, 바로 옆 달은 종이색, 그 바깥 달은 흐린 글자.
+ * 가운데 고른 달은 차콜 프라이머리, 바로 옆 달은 종이색, 그 바깥 달은 action/disabled(#DDDEDC) 글자 (Figma DIAL Type=Month 1478:15347).
  * 손가락·마우스로 밀면 달 이름이 따라 움직이고, 놓으면 가장 가까운 달이 가운데에 맞춰진다.
- * 달을 누르거나 좌우 화살표로도 고른다. 가장 최근 달을 골랐으면 오른쪽 빈칸에 '← 이전 달' 안내를 둔다.
+ * 달을 누르거나 좌우 화살표로도 고른다. 가장 최근 달을 골랐으면 오른쪽 빈칸에 '← 이전 달', 첫 달을 골랐으면 왼쪽 빈칸에 '다음 달 →' 안내를 둔다.
  */
 export function MonthStrip({
   months,
@@ -128,11 +128,17 @@ export function MonthStrip({
         <div
           ref={track}
           className={cn(
-            "flex h-full",
+            "relative flex h-full",
             drag === null && "transition-transform duration-300 ease-out motion-reduce:transition-none",
           )}
           style={{ transform: `translateX(calc(${(2 - index) * (100 / CELLS)}% + ${drag?.dx ?? 0}px))` }}
         >
+          {/* 첫 달을 골랐으면 왼쪽 빈 두 칸에 '다음 달 →' 안내 (마지막 달의 '← 이전 달'과 짝). 띠 왼쪽 바깥(-40%)에 붙는다 */}
+          {variant === "home" && index === 0 && last > 0 && (
+            <span aria-hidden className="absolute top-0 right-full flex h-full w-[40%] items-center justify-center t-tiny text-ink-2">
+              다음 달 →
+            </span>
+          )}
           {months.map((m, i) => (
             <button
               key={m}
@@ -142,16 +148,12 @@ export function MonthStrip({
               aria-label={label(m)}
               aria-hidden={Math.abs(i - index) > 2 || undefined} // 띠 밖의 달은 읽지 않는다
               onClick={() => onSelect(m)}
-              className="flex w-1/5 shrink-0 cursor-[inherit] items-center justify-center px-0.5"
+              className="flex w-1/5 shrink-0 cursor-[inherit] items-center justify-center px-1"
             >
               <span
                 className={cn(
                   "flex h-[52px] w-full items-center justify-center rounded-md t-label-lg transition-colors",
-                  i === active
-                    ? "bg-inverse text-white"
-                    : Math.abs(i - active) === 1
-                      ? "bg-paper text-ink"
-                      : "text-ink-3",
+                  i === active ? "bg-inverse text-white" : Math.abs(i - active) === 1 ? "bg-paper text-ink" : "text-action-disabled",
                 )}
               >
                 {Number(m.slice(5, 7))}월

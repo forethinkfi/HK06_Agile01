@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { PageLoading } from "@/components/layout/PageLoading";
-import { TopBar } from "@/components/layout/TopBar";
+import { ChevronLeft } from "lucide-react";
 import { ScreenView } from "@/components/analytics/Analytics";
 import { MemberOnly } from "@/components/ui/FlowLogin";
-import { DarkButtonLink } from "@/components/wf";
-import { SectionTitle } from "@/components/ui";
-import { KeywordFlow, KeywordForm, KeywordSummary } from "@/features/search/KeywordViews";
-import { Mole } from "@/components/ui/Mole";
+import { ButtonLink, Divider } from "@/components/ui";
+import { KeywordEmptyTop, KeywordFlow, KeywordInput } from "@/features/search/KeywordViews";
+import { IndustrySwitcher } from "@/features/timeline/IndustryHome";
+import type { Industry } from "@/types/domain";
+import { periodMonths } from "@/lib/flow";
 import { searchHref } from "@/lib/keyword";
 import { monthParam } from "@/lib/http";
 import { getIndustryOrDefault, listIndustries } from "@/services/repository";
@@ -46,33 +47,10 @@ async function Content({ searchParams }: Pick<PageProps<"/search">, "searchParam
     return (
       <MemberOnly next={here}>
         <ScreenView type="search" industryId={industry.id} />
-        <TopBar
-          back={{ href: home, label: "키워드 검색" }}
-          right={
-            <Link href={home} className="touch-48 t-label-md text-ink-3 active:text-ink">
-              취소
-            </Link>
-          }
-        />
-        <main className="flex flex-1 flex-col px-5 pt-6">
-          <KeywordForm
-            industryId={industry.id}
-            initial=""
-            withButton
-            scope={scope}
-            between={
-              /* Figma 07-A: 검색칸 아래 오른쪽에서 손 흔드는 두더지 */
-              <div className="mt-3 flex justify-end pr-6">
-                <Mole pose="wave" height={77} />
-              </div>
-            }
-          />
-          <SectionTitle className="mt-12">검색할 수 있는 내용</SectionTitle>
-          <p className="mt-4 rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">
-            사건명, 기업명, 키워드로 검색하면
-            <br />
-            월별 주요 사건과 관련 기사를 함께 볼 수 있어요.
-          </p>
+        {/* v1.22 07-A·07-C: 헤더는 뒤로(산업 홈) + 산업 이름 드롭다운. 산업을 바꾸면 검색 화면 그대로 산업만 바뀐다 */}
+        <SearchHeader home={home} industries={industries} current={industry} keep={{ ...(scope ? { scope } : {}) }} />
+        <main className="flex flex-1 flex-col px-5 pt-6 pb-[84px]">
+          <KeywordInput industryId={industry.id} scope={scope} industries={chipData.industries} months={periodMonths()} />
         </main>
       </MemberOnly>
     );
@@ -85,57 +63,68 @@ async function Content({ searchParams }: Pick<PageProps<"/search">, "searchParam
   return (
     <MemberOnly next={resultHere}>
       <ScreenView type="search" industryId={industry.id} />
-      <TopBar
-        back={{ href: home, label: "키워드 검색" }}
-        right={
-          r.initialMonth ? (
-            <Link href={searchHref(industry.id)} className="touch-48 t-label-md text-ink-3 active:text-ink">
-              초기화
-            </Link>
-          ) : (
-            <Link href={home} className="touch-48 t-label-md text-ink-3 active:text-ink">
-              취소
-            </Link>
-          )
-        }
+      <SearchHeader
+        home={home}
+        industries={industries}
+        current={industry}
+        keep={{ q, ...(scope ? { scope } : {}), ...(r.initialMonth ? { month: r.initialMonth } : {}) }}
       />
-      <main className="flex flex-1 flex-col">
-        <div className="px-5 pt-6">
-          <KeywordForm key={q} industryId={industry.id} initial={q} withButton={false} scope={scope} />
-          {r.initialMonth ? (
-            /* 검색어·산업이 바뀌면 고른 달·펼침을 새로 시작한다 */
-            <KeywordFlow
-              key={`${industry.id}:${scope ?? "all"}:${q}`}
-              data={{
-                ...chipData,
-                months: r.months,
-                initialMonth: r.initialMonth,
-                eventsByMonth: r.eventsByMonth,
-                articleCounts: r.articleCounts,
-                summary: r.summary,
-              }}
-            />
-          ) : (
-            <div className="pt-4" aria-live="polite">
-              {/* 07-G 검색 결과 없음 */}
-              <div className="mt-8 flex flex-col items-center rounded-md bg-card p-4 pt-8 text-center shadow-default">
-                <p className="t-lead">검색 결과가 없어요</p>
-                <p className="mt-3 max-w-[260px] t-body-sm text-ink-2">
-                  {scope ? `${industries.find((i) => i.id === scope)?.name} 산업` : "전체 산업"}에서 ‘{q}’와 일치하는 사건이나 기사를 찾지
-                  못했어요.
-                </p>
-                <DarkButtonLink href={searchHref(industry.id, undefined, undefined, scope)} className="mt-8">
-                  다른 키워드로 검색하기
-                </DarkButtonLink>
-                <Link href={home} className="touch-48 mt-4 t-label-md text-ink-3 active:text-ink">
-                  {industry.name} 산업 홈으로 돌아가기
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
-        {r.summary && <KeywordSummary data={r.summary} />}
+      <main className="flex flex-1 flex-col px-5 pt-6 pb-[84px]">
+        {r.initialMonth ? (
+          /* 검색어·산업이 바뀌면 고른 달·펼침을 새로 시작한다 */
+          <KeywordFlow
+            key={`${industry.id}:${scope ?? "all"}:${q}`}
+            data={{
+              ...chipData,
+              months: r.months,
+              initialMonth: r.initialMonth,
+              eventsByMonth: r.eventsByMonth,
+              articleCounts: r.articleCounts,
+              summary: r.summary,
+            }}
+          />
+        ) : (
+          /* 07-G 검색 결과 없음 */
+          <div className="flex flex-col gap-8">
+            <KeywordEmptyTop industryId={industry.id} query={q} scope={scope} industries={chipData.industries} />
+            <section aria-live="polite" className="flex flex-col gap-4">
+              <Divider />
+              <h2 className="t-heading-sm text-ink">검색 결과가 없어요!</h2>
+              <p className="t-body-sm text-ink-2">
+                {scope ? `${industries.find((i) => i.id === scope)?.name} 산업` : "전체 산업"}에서 ‘{q}’와 일치하는 사건이나 기사를 찾지 못했어요.
+              </p>
+              <ButtonLink variant="cta" href={searchHref(industry.id, undefined, undefined, scope)}>
+                다른 키워드로 검색하기
+              </ButtonLink>
+              <Link href={home} className="touch-48 self-center t-label-md text-ink-3 active:text-ink">
+                {industry.name} 산업 홈으로 돌아가기
+              </Link>
+            </section>
+          </div>
+        )}
       </main>
     </MemberOnly>
+  );
+}
+
+/** 07-A·07-C 헤더: 왼쪽 뒤로(산업 홈), 가운데 산업 드롭다운 */
+function SearchHeader({
+  home,
+  industries,
+  current,
+  keep,
+}: {
+  home: string;
+  industries: Industry[];
+  current: Industry;
+  keep: Record<string, string>;
+}) {
+  return (
+    <header className="app-header torn-top">
+      <Link href={home} aria-label="뒤로 가기" className="touch-48 flex shrink-0 items-center text-ink active:text-action-pressed">
+        <ChevronLeft aria-hidden size={24} strokeWidth={2} />
+      </Link>
+      <IndustrySwitcher industries={industries.filter((i) => i.hasFlow)} current={current} withAll={false} target={{ path: "/search", keep }} />
+    </header>
   );
 }

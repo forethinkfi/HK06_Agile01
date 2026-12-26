@@ -5,12 +5,14 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { PageLoading } from "@/components/layout/PageLoading";
 import { useMemberOnly } from "@/components/ui/FlowLogin";
-import { Chevron, DarkButtonLink, SearchIconLink } from "@/components/wf";
-import { SectionTitle } from "@/components/ui";
+import { Chevron } from "@/components/wf";
+import { NewsSummaryCard, SectionTitle } from "@/components/ui";
+import { Mole } from "@/components/ui/Mole";
 import { cn } from "@/lib/utils";
 import { CHANGE_KIND_TEXT, daysBefore, missedSince, shortDate, updatesSince, type EventUpdate } from "@/lib/home";
 import { localToday, readVisit } from "@/store/visits";
 import type { Industry } from "@/types/domain";
+import { headerTitleSlotClass } from "@/components/layout/TopBar";
 
 type Period = "last" | "7" | "30";
 type Tab = "all" | "new" | "status";
@@ -28,6 +30,16 @@ export function MissedView({ industry, updates }: { industry: Industry; updates:
   const [period, setPeriod] = useState<Period>("last");
   const [tab, setTab] = useState<Tab>("all");
   const [picking, setPicking] = useState(false);
+  const periodBox = useRef<HTMLDivElement>(null);
+  const periodButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!picking) return;
+    function outside(e: PointerEvent) {
+      if (!periodBox.current?.contains(e.target as Node)) setPicking(false);
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [picking]);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
@@ -77,96 +89,125 @@ export function MissedView({ industry, updates }: { industry: Industry; updates:
 
   return (
     <>
+      {/* Figma 05·06 TITLE_Page: 뒤로(24) + 12 + '놓친 소식' 24 */}
       <header className="app-header torn-top">
-        <Link href={home} className="touch-48 flex min-w-0 items-center gap-3 t-screen active:text-action-pressed">
-          <ChevronLeft aria-hidden size={24} strokeWidth={2} className="shrink-0" />
-          <span>놓친 소식 전체</span>
-          {list.length > 0 && (
-            <span className="ml-1 inline-flex h-[22px] items-center rounded-sm bg-highlight px-1.5 t-tag">NEW</span>
-          )}
+        <Link href={home} aria-label="뒤로 가기" className="touch-48 flex shrink-0 items-center text-ink active:text-action-pressed">
+          <ChevronLeft aria-hidden size={24} strokeWidth={2} />
         </Link>
-        <SearchIconLink href={`/search?industry=${encodeURIComponent(industry.id)}`} />
+        <h1 className={headerTitleSlotClass}>
+          <span className="min-w-0 truncate t-page">놓친 소식</span>
+        </h1>
       </header>
 
-      <main className="flex flex-1 flex-col px-5 pt-6">
-        <SectionTitle>기사가 아니라 사건 단위로 보여줘요</SectionTitle>
-        {/* v1.15 '탭 종류': 레이블 + 8px + 48×4 밑줄 */}
-        <div role="tablist" aria-label="유형" onKeyDown={onTabKey} className="mt-6 flex gap-6">
-          {tabs.map((t) => {
-            const on = t.id === tab;
-            return (
+      {/* 내용물 슬롯: 위 24, 구역 사이 64 */}
+      <main className="flex flex-1 flex-col gap-8 px-5 pt-6 pb-6">
+        <section className="flex flex-col gap-8">
+          <SectionTitle as="h2">조회 기간</SectionTitle>
+          <div className="flex flex-col gap-4">
+            {/* DROPDOWN (454:120): 353×52, 흰 바탕·그림자, label/large, 20px chevron */}
+            <div
+              ref={periodBox}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) setPicking(false);
+              }}
+              onKeyDown={(e) => {
+                if (picking && e.key === "Escape") {
+                  setPicking(false);
+                  periodButton.current?.focus();
+                }
+              }}
+            >
               <button
-                key={t.id}
+                ref={periodButton}
                 type="button"
-                role="tab"
-                ref={(el) => {
-                  tabRefs.current[t.id] = el;
-                }}
-                aria-selected={on}
-                tabIndex={on ? 0 : -1}
-                onClick={() => setTab(t.id)}
-                className={cn("flex flex-col items-center gap-2 t-label-md", on ? "font-bold text-link" : "text-ink-3")}
+                aria-expanded={picking}
+                aria-controls={picking ? "period-options" : undefined}
+                onClick={() => setPicking((v) => !v)}
+                className="flex h-[52px] w-full items-center justify-between gap-3 rounded-md bg-card px-4 t-label-lg text-ink shadow-default active:bg-surface"
               >
-                {t.label} {t.count}
-                <span aria-hidden className={cn("h-1 w-12", on ? "bg-link" : "bg-ink-3")} />
+                <span className="min-w-0 truncate">{current.label}</span>
+                <Chevron up={picking} />
               </button>
-            );
-          })}
-        </div>
-
-        <SectionTitle as="h2" className="mt-8" marker={false}>
-          조회 기간
-        </SectionTitle>
-        {/* v1.15 드롭다운 */}
-        <button
-          type="button"
-          aria-expanded={picking}
-          aria-controls="period-options"
-          onClick={() => setPicking((v) => !v)}
-          className="mt-3 flex h-[52px] w-full items-center justify-between gap-3 rounded-md bg-card px-4 t-label-lg shadow-default active:bg-surface"
-        >
-          {period === "last" && since ? `${shortDate(since)} 마지막 방문 이후` : current.label}
-          <Chevron up={picking} />
-        </button>
-        {picking && (
-          <ul id="period-options" className="mt-2 rounded-md bg-card p-1 shadow-default">
-            {options.map((o) => {
-              const on = o.id === current.id;
-              return (
-                <li key={o.id}>
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => {
-                      setPeriod(o.id);
-                      setPicking(false);
-                    }}
-                    className={cn("flex h-12 w-full items-center justify-between rounded-sm px-3 t-body-md active:bg-surface", on && "bg-paper font-medium")}
-                  >
-                    {o.label}
-                    {on && (
-                      <span aria-hidden className="t-item">
-                        ✓
-                      </span>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+              {picking && (
+                <ul id="period-options" className="mt-2 rounded-md bg-card p-1 shadow-default">
+                  {options.map((o) => {
+                    const on = o.id === current.id;
+                    return (
+                      <li key={o.id}>
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => {
+                            setPeriod(o.id);
+                            setPicking(false);
+                            periodButton.current?.focus();
+                          }}
+                          className={cn(
+                            "flex h-12 w-full items-center justify-between rounded-sm px-3 t-body-md active:bg-surface",
+                            on && "bg-paper font-medium",
+                          )}
+                        >
+                          {o.label}
+                          {on && (
+                            <span aria-hidden className="t-item">
+                              ✓
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
+        </section>
 
         {list.length === 0 ? (
-          <NoChange periodText={periodText} recent={updates.filter((u) => u.changedAt <= today).slice(0, 3)} home={home} />
+          <NoChange periodText={periodText} recent={updates.filter((u) => u.changedAt <= today).slice(0, 3)} />
         ) : (
-          <>
-            <p className="mt-8 t-heading-section">
-              새 사건 {fresh}건 · 사건 변화 {changed}건
-            </p>
+          <section aria-label={`${periodText} 새 사건 ${fresh}건 · 사건 변화 ${changed}건`} className="flex flex-col gap-8">
+            {/* TAB (Figma 05): 좌우 32 안쪽에 세 탭. 각 탭 위 오른쪽에 건수 배지(22px, 고른 탭은 코발트), 아래 48×4 밑줄 */}
+            <div role="tablist" aria-label="유형" onKeyDown={onTabKey} className="flex items-center justify-between px-8">
+              {tabs.map((t) => {
+                const on = t.id === tab;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    ref={(el) => {
+                      tabRefs.current[t.id] = el;
+                    }}
+                    aria-selected={on}
+                    tabIndex={on ? 0 : -1}
+                    onClick={() => setTab(t.id)}
+                    className={cn("flex w-[95px] flex-col items-end", t.id === "all" && "w-[101px]")}
+                  >
+                    <span
+                      className={cn(
+                        "flex min-w-[22px] items-center justify-center rounded-t-md rounded-br-md rounded-bl-sm px-px t-caption text-white",
+                        on ? "bg-link" : "bg-ink-3",
+                      )}
+                    >
+                      <span className="sr-only">, </span>
+                      {t.count}
+                      <span className="sr-only">건</span>
+                    </span>
+                    <span className="flex w-full flex-col items-center gap-2">
+                      <span className={cn("t-heading-section", on ? "text-link" : "text-ink-3")}>{t.label}</span>
+                      <span aria-hidden className={cn("h-1 w-12", on ? "bg-link" : "bg-ink-3")} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
             {shown.length === 0 ? (
-              <p className="mt-4 rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">이 기간에 {tab === "new" ? "새 사건이" : "사건 변화가"} 없어요.</p>
+              <p className="rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">
+                이 기간에 {tab === "new" ? "새 사건이" : "사건 변화가"} 없어요.
+              </p>
             ) : (
-              <ul className="mt-4 flex flex-col gap-3">
+              <ul className="flex flex-col gap-4">
                 {shown.map((u) => (
                   <li key={u.id}>
                     <UpdateCard update={u} />
@@ -174,68 +215,67 @@ export function MissedView({ industry, updates }: { industry: Industry; updates:
                 ))}
               </ul>
             )}
-            <p className="mt-8 mb-6 t-meta text-ink-2">
-              {period === "last" && since ? `${shortDate(since)} 방문 이후` : periodText} 변경된 사건만 최신순으로 표시해요.
-            </p>
-          </>
+          </section>
         )}
       </main>
     </>
   );
 }
 
-/** 사건 카드 (흰 종이): 유형 칩 + 날짜, 제목, 요약, 근거 기사 */
+/** 사건 카드 = NEWS_SummaryCard 화이트: 유형 태그(사건 변화는 노랑) + 날짜, 오른쪽 '뉴스 N'(근거 기사), 제목 18, 설명 12 */
 function UpdateCard({ update: u }: { update: EventUpdate }) {
   return (
-    <div className="flex flex-col gap-2 bg-card p-4 shadow-default">
-      <span className="flex items-center gap-1.5">
-        <span
-          className={cn(
-            "inline-flex h-[22px] items-center rounded-sm px-1.5 t-tag text-ink",
-            u.kind === "status" ? "bg-highlight" : "bg-paper",
-          )}
+    <NewsSummaryCard
+      tag={CHANGE_KIND_TEXT[u.kind]}
+      tagTone={u.kind === "status" ? "highlight" : "gray"}
+      meta={shortDate(u.changedAt)}
+      right={
+        <Link
+          href={`/events/${u.id}/related`}
+          aria-label={`근거 기사 ${u.articleCount}건`}
+          className="touch-48 t-heading-section text-link active:text-link-pressed"
         >
-          {CHANGE_KIND_TEXT[u.kind]}
-        </span>
-        <span className="t-tiny text-ink-2">{shortDate(u.changedAt)}</span>
-      </span>
-      <Link href={`/events/${u.id}`} className="t-heading-xs active:text-action-pressed">
-        {u.title}
-      </Link>
-      <p className="line-clamp-2 t-caption">{u.summary}</p>
-      <Link href={`/events/${u.id}/related`} className="touch-48 self-start t-caption text-link active:text-link-pressed">
-        근거 기사 {u.articleCount}건
-      </Link>
-    </div>
+          뉴스 {u.articleCount}
+        </Link>
+      }
+      title={
+        <Link href={`/events/${u.id}`} className="active:text-action-pressed">
+          {u.title}
+        </Link>
+      }
+      description={<span className="t-caption">{u.summary}</span>}
+      descriptionClamp={2}
+    />
   );
 }
 
-/** 06 변동 없음: 기간을 늘리라는 안내 + 최근 사건 3건 + 홈으로 */
-function NoChange({ periodText, recent, home }: { periodText: string; recent: EventUpdate[]; home: string }) {
+/** 06 변동 없음: 돋보기 두더지 + 코발트 '달라진 사건이 없어요' + 최근 사건 3건 (NEWS_Card) */
+function NoChange({ periodText, recent }: { periodText: string; recent: EventUpdate[] }) {
   return (
-    <section className="mt-8">
-      <h2 className="t-lead">{periodText} 달라진 사건이 없어요</h2>
-      <p className="mt-2 t-body-sm text-ink-2">기간을 늘리거나 아래의 최근 사건을 확인해 보세요.</p>
+    <>
+      {/* TITLE_Text 코발트 (좌우 54 안쪽), 왼쪽에 60×62 두더지 */}
+      <div className="relative">
+        <Mole pose="magnifier" height={62} className="absolute -top-[15px] left-0" />
+        <h2 className="pl-14 t-heading-sm text-link">
+          <span className="sr-only">{periodText} </span>달라진 사건이 없어요
+        </h2>
+      </div>
       {recent.length > 0 && (
-        <>
-          <SectionTitle as="h3" className="mt-12">
-            최근 사건
-          </SectionTitle>
-          <ul className="mt-8 flex flex-col gap-3">
+        <section className="flex flex-col gap-8">
+          <SectionTitle as="h3">최근 사건</SectionTitle>
+          <ul className="flex flex-col gap-4">
             {recent.map((u) => (
               <li key={u.id}>
-                <Link href={`/events/${u.id}`} className="flex flex-col gap-2 p-4 paper-card">
-                  <span className="t-heading-section">{u.title}</span>
-                  <span className="self-end t-meta text-ink-3">{shortDate(u.changedAt)}</span>
+                {/* NEWS_Card: 흰 바탕·그림자, 안쪽 16, 간격 8, 제목 18/700, 오른쪽 날짜 12 */}
+                <Link href={`/events/${u.id}`} className="flex flex-col gap-2 bg-card p-4 shadow-default active:bg-surface">
+                  <span className="t-heading-xs text-ink">{u.title}</span>
+                  <span className="self-end t-caption text-ink-2">{shortDate(u.changedAt)}</span>
                 </Link>
               </li>
             ))}
           </ul>
-        </>
+        </section>
       )}
-      <DarkButtonLink href={home} className="mt-8 mb-6">
-        관심 산업 홈으로 돌아가기
-      </DarkButtonLink>
-    </section>
+    </>
   );
 }

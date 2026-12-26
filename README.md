@@ -118,7 +118,7 @@ npm run dev        # http://localhost:3000
 
 계획은 [`docs/04-architecture/mvp-implementation-plan.md`](docs/04-architecture/mvp-implementation-plan.md) 를 따릅니다.
 
-- **키 없이 실행됩니다.** `.env.local` 이 비어 있으면 `src/data/fallback/ai.json`(AI·자동차 사건 57개, 기사 296건)으로 모든 화면이 동작합니다.
+- **키 없이 실행됩니다.** `.env.local` 이 비어 있으면 `src/data/fallback/ai.json`(AI·모빌리티 사건 57개, 기사 296건)으로 모든 화면이 동작합니다.
 - **Supabase 연결:** Supabase SQL Editor 에서 `supabase/schema.sql` 을 실행 → `.env.local` 에 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` 입력. 데이터는 SQL 로 넣습니다(AI 기사 296건).
 - **AI 요약:** `GEMINI_API_KEY` 가 있으면 사건 화면을 열 때 서버가 Gemini 로 요약을 만들고 'AI 요약 · 검토 전'으로 표시합니다. 사건마다 하루 동안 결과를 저장해 다시 쓰고, 실패하면 저장된 요약을 보여줍니다.
 - **키는 모두 서버 전용입니다.** 어떤 키에도 `NEXT_PUBLIC_` 을 붙이지 않습니다. 화면은 서버에서 데이터를 읽고, 브라우저에는 키가 내려가지 않습니다.

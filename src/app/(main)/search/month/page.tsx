@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { PageLoading } from "@/components/layout/PageLoading";
-import { TopBar, headerAsideClass } from "@/components/layout/TopBar";
+import { TopBar } from "@/components/layout/TopBar";
 import { ScreenView } from "@/components/analytics/Analytics";
 import { MemberOnly } from "@/components/ui/FlowLogin";
-import { SectionTitle } from "@/components/ui";
-import { ArticleRows, KeywordSummary } from "@/features/search/KeywordViews";
+import { Divider, TitleText } from "@/components/ui";
+import { ArticleRows, KeywordForm, KeywordSummary, LatestFirst } from "@/features/search/KeywordViews";
 import { searchHref } from "@/lib/keyword";
 import { monthParam } from "@/lib/http";
 import { getIndustryOrDefault, listIndustries } from "@/services/repository";
@@ -37,9 +37,8 @@ async function Content({ searchParams }: Pick<PageProps<"/search/month">, "searc
   const scope = (await listIndustries()).some((i) => i.id === one(sp.scope)) ? one(sp.scope) : null;
   const r = await keywordResult(q, scope, month);
   const articles = r.articlesByMonth[month] ?? [];
-  // 제목·사건명에 검색어가 있는 기사를 먼저, 요약에만 언급된 기사는 아래 묶음으로 (각각 최신순)
+  // 제목·사건명에 검색어가 있는 기사만 보여 준다. 요약에만 언급된 기사 묶음은 Figma 07-F 에 없어 뺐다 (오너 결정 2026-12-24)
   const main = articles.filter((a) => !a.mention);
-  const mentioned = articles.filter((a) => a.mention);
   const n = Number(month.slice(5, 7));
   const back = searchHref(industry.id, q, month, scope);
   const here = `/search/month?${new URLSearchParams({ q, industry: industry.id, ...(scope ? { scope } : {}), month }).toString()}`;
@@ -47,37 +46,27 @@ async function Content({ searchParams }: Pick<PageProps<"/search/month">, "searc
   return (
     <MemberOnly next={here}>
       <ScreenView type="search" industryId={industry.id} />
-      <TopBar
-        back={{ href: back, label: "관련 기사 모아보기" }}
-        right={<span className={headerAsideClass}>{`${month.slice(0, 4)}년 ${n}월`}</span>}
-      />
+      <TopBar back={{ href: back, label: "관련 기사 모아보기" }} />
       <main className="flex flex-1 flex-col">
-        <div className="px-5 pt-6">
-          <h1 className="t-heading-md">{q}</h1>
-          <SectionTitle className="mt-8" aside={main.length > 1 && <span className="t-label-sm text-ink-2">최신순</span>}>
-            {n}월 관련 기사 {main.length}건
-          </SectionTitle>
-          <div className="mt-8">
+        {/* Figma 07-F: 검색칸 · (64) · [구분선 · 제목 두 줄 + 최신순 · 기사 카드] (간격 16) */}
+        <div className="flex flex-col gap-8 px-5 pt-6">
+          <KeywordForm key={q} industryId={industry.id} initial={q} scope={scope} />
+          <section aria-labelledby="month-articles-title" className="flex flex-col gap-4">
+            <Divider />
+            <TitleText as="h2" id="month-articles-title" aside={main.length > 0 && <LatestFirst />}>
+              {`${month.slice(0, 4)}년 ${n}월 관련`}
+              <br />
+              {main.length}건의 뉴스가 발견되었어요
+            </TitleText>
             {main.length === 0 ? (
-              <p className="rounded-md bg-card p-4 t-body-sm text-ink-2 shadow-default">
-                {mentioned.length ? `${n}월에는 제목에 ‘${q}’ 들어간 기사가 없어요.` : `${n}월에 ‘${q}’ 관련 기사가 없어요.`}
+              <p className="t-body-sm text-ink-2">
+                {`${n}월에 ‘${q}’ 관련 기사가 없어요.`}
               </p>
             ) : (
-              <ArticleRows articles={main} from={here} large />
+              <ArticleRows articles={main} from={here} />
             )}
-          </div>
-          {mentioned.length > 0 && (
-            <section aria-labelledby="mentioned-title" className="mt-12">
-              <SectionTitle as="h2" id="mentioned-title" aside={mentioned.length > 1 && <span className="t-label-sm text-ink-2">최신순</span>}>
-                본문에 언급된 기사 {mentioned.length}건
-              </SectionTitle>
-              <p className="mt-2 t-body-sm text-ink-2">주제는 다르지만 기사 요약에 ‘{q}’ 언급이 있어요.</p>
-              <div className="mt-6">
-                <ArticleRows articles={mentioned} from={here} />
-              </div>
-            </section>
-          )}
-          <div aria-hidden className="h-6" />
+          </section>
+          <div aria-hidden className={r.summary ? "h-24" : "h-6"} />
         </div>
         {r.summary && <KeywordSummary data={r.summary} />}
       </main>

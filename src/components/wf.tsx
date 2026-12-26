@@ -19,11 +19,11 @@ export function Chevron({ up }: { up: boolean }) {
   return up ? <ChevronUp aria-hidden size={20} strokeWidth={2} /> : <ChevronDown aria-hidden size={20} strokeWidth={2} />;
 }
 
-/** 검색창처럼 보이는 링크 (v1.15 검색: 52px·흰 배경·모서리 8·그림자, 보조색 안내문과 오른쪽 24px 검색 아이콘). 누르면 07-A 키워드 입력으로 */
+/** 검색창처럼 보이는 링크 (Figma Input Search 454:68: 52px·흰 배경·모서리 8·그림자, label/large text/tertiary 안내문, 오른쪽 24px 검색 아이콘). 누르면 07-A 키워드 입력으로 */
 export function KeywordSearchLink({ href, label = "키워드로 흐름 찾기" }: { href: string; label?: string }) {
   return (
     <Link href={href} className="flex h-[52px] items-center justify-between gap-3 paper-button px-4">
-      <span className="t-body-md text-ink-2">{label}</span>
+      <span className="t-label-lg text-ink-3">{label}</span>
       <Search aria-hidden size={24} strokeWidth={2} className="shrink-0 text-ink" />
     </Link>
   );
@@ -77,11 +77,11 @@ export function DarkButtonLink(props: ComponentProps<typeof Link>) {
   return <Link {...props} className={cn(darkButtonClass, props.className)} />;
 }
 
-/** 하단 탭 바와 찢긴 가장자리(120px) 바로 위에 붙어 있는 버튼 줄. 스크롤하지 않아도 보인다. main 의 마지막에 둔다 */
+/** 하단 탭 바와 찢긴 가장자리(약 76px) 바로 위에 붙어 있는 버튼 줄. 스크롤하지 않아도 보인다. main 의 마지막에 둔다 */
 export function StickyActions({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className="sticky bottom-[calc(120px+env(safe-area-inset-bottom))] z-10 -mx-5 mt-auto pt-5">
-      <div className={cn("border-t border-line bg-paper px-5 pt-[10px] pb-5", className)}>{children}</div>
+    <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 -mx-5 mt-auto pt-5">
+      <div className={cn("border-t border-line bg-paper px-5 pt-3 pb-5", className)}>{children}</div>
     </div>
   );
 }

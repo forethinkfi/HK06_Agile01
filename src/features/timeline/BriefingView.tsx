@@ -47,23 +47,24 @@ export function BriefingView({ industry, items, aiSummary }: { industry: Industr
         >
           <ChevronLeft aria-hidden size={24} strokeWidth={2} className="shrink-0" />
           <h1>브리핑</h1>
-          {items.some((a) => a.fresh) && <span className="ml-1 rounded-sm bg-inverse px-1.5 py-px t-tag text-white">NEW</span>}
+          {items.some((a) => a.fresh) && <span className="ml-1 rounded-sm bg-inverse px-2 py-px t-tag text-white">NEW</span>}
         </Link>
         <SearchIconLink href={`/search?industry=${encodeURIComponent(industry.id)}`} />
       </header>
 
-      <main className="flex flex-1 flex-col px-5 pt-[18px] pb-6">
+      <main className="flex flex-1 flex-col px-5 pt-5 pb-6">
         {items.length === 0 ? (
           <p className="py-8 t-text text-ink-2">아직 정리할 기사가 없어요.</p>
         ) : (
           <>
-            <h2 className="t-heading-section">
+            {/* 제목 heading/medium 24 (오너 요청 2026-12-26, 16 에서 키움) */}
+            <h2 className="t-heading-md">
               {industry.name} 최신 뉴스 {items.length}건
             </h2>
-            <p className="mt-[3px] t-tiny text-ink-2">기사마다 사실·맥락·영향을 한 문장씩 보여줘요</p>
-            <ul className="mt-[14px] flex flex-col gap-[14px]">
+            <p className="mt-1 t-tiny text-ink-2">기사마다 사실·맥락·영향을 한 문장씩 보여줘요</p>
+            <ul className="mt-4 flex flex-col gap-4">
               {items.map((a) => (
-                <li key={a.id} id={`news-${a.id}`} className="scroll-mt-[92px]">
+                <li key={a.id} id={`news-${a.id}`} className="scroll-mt-[76px]">
                   <BriefingCard item={a} from={here} />
                 </li>
               ))}
@@ -80,8 +81,8 @@ export function BriefingView({ industry, items, aiSummary }: { industry: Industr
 function BriefingCard({ item: a, from }: { item: BriefingItem; from: string }) {
   return (
     <article className="flex flex-col gap-2 bg-card p-4 shadow-default">
-      <span className="flex items-center gap-1.5">
-        <span className={cn("inline-flex h-[22px] items-center rounded-sm px-1.5 t-tag text-ink", a.fresh ? "bg-highlight" : "bg-paper")}>
+      <span className="flex items-center gap-2">
+        <span className={cn("inline-flex h-[22px] items-center rounded-sm px-2 t-tag text-ink", a.fresh ? "bg-highlight" : "bg-paper")}>
           {a.age}
         </span>
         <span className="t-tiny text-ink-2">
@@ -104,7 +105,7 @@ function BriefingCard({ item: a, from }: { item: BriefingItem; from: string }) {
       <Link
         href={`/articles/${a.id}?from=${encodeURIComponent(from)}`}
         aria-label={`기사 보기: ${a.title}`}
-        className="touch-48 mt-1 self-start t-tiny font-bold text-link active:text-action-pressed"
+        className="touch-48 mt-1 self-end t-tiny font-bold text-link active:text-action-pressed"
       >
         기사 보기 <span aria-hidden>&nbsp;›</span>
       </Link>
